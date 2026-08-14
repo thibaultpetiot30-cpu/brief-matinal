@@ -1,0 +1,3160 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<base target="_top">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0a0a'/%3E%3Ctext x='16' y='23' font-family='Arial,sans-serif' font-size='20' font-weight='800' fill='%23ffffff' text-anchor='middle'%3EB%3C/text%3E%3Ccircle cx='25' cy='23' r='2.5' fill='%23c8102e'/%3E%3C/svg%3E">
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --encre:  #0a0a0a;
+    --papier: #ffffff;
+    --fond:   #f2f1ee;
+    --rouge:  #c8102e;
+    --ambre:  #b26a00;
+    --gris:   #6f6f6f;
+    --filet:  #d8d6d1;
+    --filet2: #ebe9e5;
+    --texte2: #3a3a3a;
+    --tk:     #d4d4d4;
+    --tk2:    #4a4a4a;
+    --meta:   #9a9a9a;
+    --bord:   #262626;
+
+    --display: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+    --corps:   'Source Serif 4', Georgia, serif;
+    --data:    'IBM Plex Mono', ui-monospace, monospace;
+  }
+
+  body.sombre {
+    --encre:  #ececea;
+    --papier: #131313;
+    --fond:   #0a0a0a;
+    --rouge:  #ff4d6a;
+    --ambre:  #e0a038;
+    --gris:   #8b8b8b;
+    --filet:  #2e2e2e;
+    --filet2: #1f1f1f;
+    --texte2: #c2c2c2;
+    --tk:     #b0b0b0;
+    --tk2:    #444444;
+    --meta:   #7d7d7d;
+    --bord:   #333333;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--fond);
+    color: var(--encre);
+    font-family: var(--corps);
+    -webkit-font-smoothing: antialiased;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  /* ─── Masthead ─────────────────────────────────────────── */
+
+  .masthead { background: #0a0a0a; color: #ffffff; }
+  .masthead-in {
+    max-width: 1240px; margin: 0 auto; padding: 18px 20px 14px;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 20px;
+  }
+  .wordmark {
+    font-family: var(--display); font-weight: 800; font-size: 30px;
+    letter-spacing: -0.035em; line-height: 1;
+  }
+  .wordmark span { color: var(--rouge); }
+  .masthead-meta {
+    font-family: var(--data); font-size: 11px; color: var(--meta);
+    text-align: right; line-height: 1.7; text-transform: uppercase; letter-spacing: 0.08em;
+  }
+
+  /* ─── Ticker ───────────────────────────────────────────── */
+
+  .ticker {
+    background: #0a0a0a; border-top: 1px solid var(--bord);
+    overflow: hidden; white-space: nowrap; position: relative;
+  }
+  /* Voile aux extrémités : le défilement paraît sans début ni fin. */
+  .ticker::before, .ticker::after {
+    content: ''; position: absolute; top: 0; bottom: 0; width: 60px; z-index: 2;
+    pointer-events: none;
+  }
+  .ticker::before { left: 0;  background: linear-gradient(90deg, #0a0a0a, transparent); }
+  .ticker::after  { right: 0; background: linear-gradient(270deg, #0a0a0a, transparent); }
+
+  .ticker-track {
+    display: inline-block; padding: 13px 0;
+    animation: defile 110s linear infinite;
+  }
+  .ticker:hover .ticker-track { animation-play-state: paused; }
+  @keyframes defile { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  .tk {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 0 20px; cursor: pointer;
+    font-family: var(--display); font-weight: 600; font-size: 14.5px;
+    color: #e2e2e2; letter-spacing: -0.005em;
+    transition: color 0.16s ease;
+  }
+  .tk:hover { color: #ffffff; }
+  .tk::after {
+    content: ''; display: inline-block; width: 3px; height: 3px;
+    background: var(--tk2); border-radius: 50%; margin-left: 20px;
+  }
+  .tk img {
+    width: 17px; height: 17px; object-fit: contain; flex: 0 0 17px;
+    border-radius: 2px; background: #1a1a1a;
+  }
+  .tk .tk-i {
+    width: 17px; height: 17px; flex: 0 0 17px; border-radius: 2px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #1f1f1f; color: var(--tk2);
+    font-family: var(--data); font-size: 9px; font-weight: 600;
+  }
+  /* Les informations majeures se signalent par une pastille rouge. */
+  .tk.maj .tk-p {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--rouge); flex: 0 0 5px;
+  }
+  @media (max-width: 620px) {
+    .tk { font-size: 13px; padding: 0 14px; }
+    .tk::after { margin-left: 14px; }
+  }
+
+  /* ─── Barre de période ─────────────────────────────────── */
+
+  .barre {
+    background: var(--papier); border-bottom: 1px solid var(--filet);
+    position: sticky; top: 0; z-index: 20;
+  }
+  .barre-in {
+    max-width: 1240px; margin: 0 auto; padding: 0 20px;
+    display: flex; align-items: center; gap: 4px; height: 42px;
+  }
+  .barre-lab {
+    font-family: var(--data); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.14em; color: var(--gris); margin-right: 12px;
+  }
+
+  .ecoute { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+  .btn-son {
+    font-family: var(--data); font-size: 11px; letter-spacing: 0.06em;
+    background: none; border: 1px solid var(--filet); padding: 5px 12px;
+    cursor: pointer; color: var(--encre); text-transform: uppercase;
+  }
+  .btn-son:hover { border-color: var(--encre); }
+  .btn-son.actif { background: var(--rouge); border-color: var(--rouge); color: #ffffff; }
+  .btn-son:disabled { opacity: 0.35; cursor: default; }
+  .vit {
+    font-family: var(--data); font-size: 11px; padding: 5px 6px;
+    border: 1px solid var(--filet); background: var(--papier); cursor: pointer;
+  }
+  @media (max-width: 620px) { .ecoute .vit { display: none; } }
+
+  .per {
+    font-family: var(--data); font-size: 11.5px; letter-spacing: 0.04em;
+    background: none; border: 0; padding: 6px 12px; cursor: pointer;
+    color: var(--gris); border-bottom: 2px solid transparent;
+  }
+  .per:hover { color: var(--encre); }
+  .per.on { color: var(--encre); border-bottom-color: var(--rouge); font-weight: 600; }
+
+  /* ─── Mode sombre ──────────────────────────────────────── */
+
+  .btn-mode {
+    font-family: var(--data); font-size: 13px; background: none;
+    border: 1px solid var(--filet); padding: 4px 10px; cursor: pointer;
+    color: var(--gris); line-height: 1.2;
+  }
+  .btn-mode:hover { color: var(--encre); border-color: var(--encre); }
+
+  /* ─── Panneau d'aide ───────────────────────────────────── */
+
+  .btn-aide {
+    font-family: var(--data); font-size: 11px; letter-spacing: 0.06em;
+    background: none; border: 1px solid var(--filet); padding: 5px 11px;
+    cursor: pointer; color: var(--gris); text-transform: uppercase;
+  }
+  .btn-aide:hover { color: var(--encre); border-color: var(--encre); }
+  .btn-aide.on { background: var(--encre); border-color: var(--encre); color: var(--papier); }
+
+  .aide {
+    background: var(--papier); border-bottom: 1px solid var(--filet);
+    display: none;
+  }
+  .aide.ouv { display: block; }
+  .aide-in {
+    max-width: 1240px; margin: 0 auto; padding: 22px 20px 26px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px 30px;
+  }
+  .aide-c h3 {
+    margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--encre);
+    font-family: var(--display); font-weight: 700; font-size: 12px;
+    text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  .aide-i {
+    margin: 0 0 9px; padding: 5px 8px; margin-left: -8px;
+    font-size: 14.5px; line-height: 1.55; color: var(--texte2);
+    transition: background 0.25s ease, box-shadow 0.25s ease;
+  }
+  .aide-i:last-child { margin-bottom: 0; }
+  .aide-i b { font-family: var(--display); font-weight: 600; color: var(--encre); }
+  .aide-i code {
+    font-family: var(--data); font-size: 12px; background: var(--fond);
+    padding: 1px 5px; color: var(--encre);
+  }
+  .aide-i.vise {
+    background: var(--fond); box-shadow: inset 3px 0 0 var(--rouge);
+  }
+  @media (max-width: 900px) { .aide-in { grid-template-columns: 1fr; gap: 20px; } }
+
+  /* Titres de bloc renvoyant vers leur explication */
+  .bloc-h h2[data-aide], .lect-lab[data-aide] { cursor: pointer; }
+  .bloc-h h2[data-aide]:hover { color: var(--rouge); }
+  .bloc-h h2[data-aide]::after {
+    content: ' ?'; font-size: 10px; color: var(--filet); vertical-align: 2px;
+  }
+  .bloc-h h2[data-aide]:hover::after { color: var(--rouge); }
+
+  /* ─── Grilles ──────────────────────────────────────────── */
+
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px 70px; }
+
+  .stats {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: var(--papier); border: 1px solid var(--filet); border-top: 0;
+  }
+  .stat { padding: 16px 18px; border-right: 1px solid var(--filet2); }
+  .stat:last-child { border-right: 0; }
+  .stat .v {
+    font-family: var(--display); font-weight: 700; font-size: 30px;
+    letter-spacing: -0.03em; line-height: 1;
+  }
+  .stat .l {
+    font-family: var(--data); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.12em; color: var(--gris); margin-top: 7px;
+  }
+
+  .cols { display: grid; grid-template-columns: 1fr 330px; gap: 28px; margin-top: 28px; }
+
+  .bloc { background: var(--papier); border: 1px solid var(--filet); margin-bottom: 20px; }
+  .bloc-h {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    padding: 12px 18px; border-bottom: 1px solid var(--encre);
+  }
+  .bloc-h h2 {
+    margin: 0; font-family: var(--display); font-weight: 700; font-size: 13px;
+    text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  .bloc-h .hint { font-family: var(--data); font-size: 10px; color: var(--gris); letter-spacing: 0.06em; }
+  .bloc-c { padding: 16px 18px; }
+
+  /* ─── Lecteur de brief ─────────────────────────────────── */
+
+  .filtres { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--filet2); }
+  select {
+    font-family: var(--data); font-size: 11.5px; padding: 6px 9px;
+    border: 1px solid var(--filet); background: var(--papier); color: var(--encre);
+    border-radius: 0; cursor: pointer;
+  }
+  select:focus-visible, .per:focus-visible, .row:focus-visible { outline: 2px solid var(--rouge); outline-offset: 2px; }
+
+  .accroche {
+    font-size: 18px; line-height: 1.55; padding: 20px 18px 18px;
+    border-bottom: 1px solid var(--filet2);
+  }
+  .accroche::first-letter {
+    font-family: var(--display); font-weight: 800; font-size: 52px;
+    float: left; line-height: 0.82; margin: 4px 9px 0 0; color: var(--rouge);
+  }
+
+  /* Les thèmes courent sur le fond : pas de cadre autour de l'actualité. */
+  #brief { margin-top: 26px; }
+  .theme { padding: 0 0 4px; margin-bottom: 34px; }
+  .theme:last-child { margin-bottom: 8px; }
+  /* Coupure entre catégories : un filet court et épais. */
+  .theme::before {
+    content: ''; display: block; width: 68px; height: 3px;
+    background: var(--encre); margin-bottom: 20px;
+  }
+  .theme:first-child::before { margin-top: 0; }
+  .theme-cat {
+    font-family: var(--data); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.14em; color: var(--rouge);
+  }
+  .theme-nom {
+    font-family: var(--display); font-weight: 700; font-size: 25px;
+    letter-spacing: -0.025em; line-height: 1.12; margin: 5px 0 18px;
+    scroll-margin-top: 68px;
+  }
+  /* Coupure entre informations d'un même thème : un filet fin et pleine largeur. */
+  .point { padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--filet2); }
+  .theme .point:last-child { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+  .point-t {
+    font-family: var(--display); font-weight: 600; font-size: 16.5px;
+    line-height: 1.3; letter-spacing: -0.01em; margin-bottom: 6px;
+  }
+  .point-d { font-size: 15.5px; line-height: 1.62; }
+  .imp {
+    font-family: var(--data); font-size: 10px; font-weight: 600; color: var(--papier);
+    background: var(--encre); padding: 2px 5px; margin-left: 7px; vertical-align: 2px;
+  }
+  .imp.haute { background: var(--rouge); color: #ffffff; }
+  .etiq { margin-top: 9px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .etiq span {
+    font-family: var(--data); font-size: 10px; color: var(--gris);
+    border: 1px solid var(--filet); padding: 2px 7px; display: inline-block;
+  }
+  /* Les entités portent un logo ; les sources restent en creux. */
+  .etiq .et-e {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 7px 2px 3px; color: var(--encre);
+  }
+  .etiq .et-e img {
+    width: 14px; height: 14px; object-fit: contain;
+    border-radius: 2px; background: var(--fond); flex: 0 0 14px;
+  }
+  .etiq .et-e .et-i {
+    width: 14px; height: 14px; flex: 0 0 14px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--filet2); color: var(--gris);
+    font-size: 8px; font-weight: 600; border-radius: 2px;
+  }
+  .etiq .et-s { opacity: 0.72; font-style: italic; }
+
+  /* ─── Analyse ──────────────────────────────────────────── */
+
+  .lien { padding: 14px 0; border-bottom: 1px dotted var(--filet); }
+  .lien:last-child { border-bottom: 0; }
+  .lien-n {
+    font-family: var(--data); font-size: 10px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.13em; color: var(--gris);
+  }
+  .lien.tension .lien-n { color: var(--ambre); }
+  .lien-e { font-size: 15.5px; line-height: 1.58; margin: 6px 0 9px; }
+  .lien.tension .lien-e { border-left: 3px solid var(--ambre); padding-left: 12px; }
+  .lien-p {
+    font-family: var(--data); font-size: 10.5px; color: var(--gris);
+    line-height: 1.75; padding-left: 14px; position: relative;
+  }
+  .lien-p::before { content: '↳'; position: absolute; left: 0; color: var(--filet); }
+
+  .obj { padding: 14px 0; border-bottom: 1px dotted var(--filet); }
+  .obj:last-child { border-bottom: 0; }
+  .obj-c {
+    font-family: var(--display); font-weight: 600; font-size: 15px; line-height: 1.3;
+    margin-bottom: 5px;
+  }
+  .obj-c::before { content: '✕ '; color: var(--rouge); }
+  .obj-a { font-size: 15px; line-height: 1.6; color: var(--texte2); }
+
+  .onglets { display: flex; gap: 2px; }
+  .ong {
+    font-family: var(--data); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.1em; background: none; border: 0; padding: 4px 9px;
+    cursor: pointer; color: var(--gris); border-bottom: 2px solid transparent;
+  }
+  .ong:hover { color: var(--encre); }
+  .ong.on { color: var(--encre); border-bottom-color: var(--rouge); font-weight: 600; }
+
+  .vd { padding: 14px 0; border-bottom: 1px dotted var(--filet); }
+  .vd:last-child { border-bottom: 0; }
+  .vd-h { font-family: var(--data); font-size: 10px; letter-spacing: 0.1em;
+          text-transform: uppercase; margin-bottom: 5px; }
+  .vd-d { color: var(--gris); }
+  .vd-v { font-weight: 600; margin-left: 8px; }
+  .vd.confirmee   .vd-v { color: var(--rouge); }
+  .vd.infirmee    .vd-v { color: var(--gris); }
+  .vd.sans_suite  .vd-v { color: var(--filet); }
+  .vd-c { font-family: var(--display); font-weight: 600; font-size: 15px;
+          line-height: 1.3; margin-bottom: 5px; }
+  .vd-j { font-size: 15px; line-height: 1.6; color: var(--texte2); }
+  .vd.confirmee .vd-j { border-left: 3px solid var(--rouge); padding-left: 12px; }
+  .vd.sans_suite { opacity: 0.6; }
+
+  /* ─── Rail de droite ───────────────────────────────────── */
+
+  .spark { display: flex; align-items: flex-end; gap: 2px; height: 74px; }
+  .spark div { flex: 1; background: var(--encre); min-height: 2px; cursor: pointer; }
+  .spark div:hover { background: var(--rouge); }
+  .spark-x {
+    display: flex; justify-content: space-between; margin-top: 7px;
+    font-family: var(--data); font-size: 10px; color: var(--gris);
+  }
+
+  .row {
+    display: grid; grid-template-columns: 1fr 62px 30px; align-items: center;
+    gap: 8px; padding: 5px 0; cursor: pointer; border: 0; background: none;
+    width: 100%; text-align: left; font: inherit;
+  }
+  .row:hover .row-l { color: var(--rouge); }
+  .row-l { font-family: var(--data); font-size: 11.5px; color: var(--encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row-t { background: var(--filet2); height: 9px; }
+  .row-f { background: var(--encre); height: 100%; }
+  .row-f.alt { background: var(--rouge); }
+  .row-n { font-family: var(--data); font-size: 11px; color: var(--gris); text-align: right; }
+
+  .ech { padding: 9px 0; border-bottom: 1px dotted var(--filet); }
+  .ech:last-child { border-bottom: 0; }
+  .ech-d { font-family: var(--data); font-size: 11px; color: var(--rouge); font-weight: 500; }
+  .ech-i { font-size: 14px; line-height: 1.45; margin: 3px 0; }
+  .ech-m { font-family: var(--data); font-size: 10px; color: var(--gris); text-transform: uppercase; letter-spacing: 0.07em; }
+
+  .hero { border-bottom: 1px solid var(--filet2); background: var(--fond); }
+  .hero img { width: 100%; display: block; aspect-ratio: 21/9; object-fit: cover;
+              filter: saturate(0.85); }
+  /* Logos et images très verticales : on montre l'image entière, sans rogner. */
+  .hero img.contenu { object-fit: contain; padding: 18px; background: var(--fond); }
+  .legende {
+    font-family: var(--data); font-size: 9.5px; color: var(--gris);
+    letter-spacing: 0.05em; padding: 6px 18px 12px;
+    text-transform: uppercase; line-height: 1.5;
+  }
+  .theme-tete { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 4px; }
+
+  /* La vignette est un cadre : l'image le remplit, le voile s'y pose. */
+  .theme-vig {
+    position: relative; flex: 0 0 150px; width: 150px; height: 100px;
+    border: 1px solid var(--filet); overflow: hidden;
+  }
+  .theme-vig img {
+    width: 100%; height: 100%; display: block;
+    object-fit: cover; object-position: center;
+    filter: saturate(0.85);
+    transition: transform 0.4s cubic-bezier(.22,.61,.36,1), filter 0.3s ease;
+  }
+  /* Un dégradé monte du bas au survol : le visuel s'ancre sans s'effacer. */
+  .theme-vig::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(to top,
+      rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.18) 45%, transparent 75%);
+    opacity: 0; transition: opacity 0.3s ease;
+  }
+  .theme-tete:hover .theme-vig::after { opacity: 1; }
+  .theme-tete:hover .theme-vig img { transform: scale(1.05); filter: saturate(1); }
+
+  @media (max-width: 560px) {
+    .theme-vig { flex-basis: 104px; width: 104px; height: 70px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .theme-vig img { transition: none; }
+    .theme-tete:hover .theme-vig img { transform: none; }
+  }
+  /* ─── Fils suivis ──────────────────────────────────────── */
+
+  .fil { border-bottom: 1px dotted var(--filet); padding: 10px 0; cursor: pointer; }
+  .fil:last-child { border-bottom: 0; }
+  .fil-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .fil-nom {
+    font-family: var(--display); font-weight: 600; font-size: 13.5px;
+    line-height: 1.28; letter-spacing: -0.01em;
+  }
+  .fil:hover .fil-nom { color: var(--rouge); }
+  .fil-nb {
+    font-family: var(--data); font-size: 11px; font-weight: 600;
+    color: var(--rouge); flex-shrink: 0;
+  }
+  .fil-m {
+    font-family: var(--data); font-size: 10px; color: var(--gris);
+    text-transform: uppercase; letter-spacing: 0.07em; margin-top: 4px;
+  }
+  .fil-c { display: none; margin-top: 10px; padding-left: 12px; border-left: 2px solid var(--rouge); }
+  .fil.ouv .fil-c { display: block; }
+  .fil.ouv .fil-nom { color: var(--rouge); }
+  .fil-e { padding-bottom: 8px; }
+  .fil-e:last-child { padding-bottom: 0; }
+  .fil-d { font-family: var(--data); font-size: 10px; color: var(--gris); }
+  .fil-t { font-size: 13.5px; line-height: 1.42; }
+  .fil.dorm { opacity: 0.62; }
+  .fil.dorm .fil-nb { color: var(--gris); }
+
+  .vide {
+    font-family: var(--data); font-size: 11px; color: var(--gris);
+    text-align: center; padding: 22px 0; letter-spacing: 0.04em;
+  }
+
+  .pied {
+    margin-top: 20px; padding-top: 14px;
+    font-family: var(--data); font-size: 10px; color: var(--gris);
+    text-transform: uppercase; letter-spacing: 0.1em; text-align: center;
+  }
+
+  /* ─── Sommaire latéral ─────────────────────────────────── */
+
+  #blocSom {
+    position: sticky; top: 52px; z-index: 10;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  /* Contour rouge seulement quand le bloc commence à se décoller. */
+  #blocSom.colle {
+    border-color: var(--rouge);
+    box-shadow: 0 2px 0 rgba(200, 16, 46, 0.12);
+  }
+  #blocSom.colle .bloc-h { border-bottom-color: var(--rouge); }
+  .som-wrap { display: flex; gap: 12px; align-items: stretch; }
+  .som-piste { width: 2px; background: var(--filet2); flex: 0 0 2px; position: relative; }
+  .som-jauge {
+    position: absolute; top: 0; left: 0; width: 100%; height: 0;
+    background: var(--rouge); transition: height 0.1s linear;
+  }
+  .som-liste { flex: 1; min-width: 0; }
+
+  .som-l {
+    display: block; width: 100%; text-align: left; background: none;
+    border: 0; cursor: pointer;
+    font-family: var(--data); font-size: 10.5px; color: var(--gris);
+    padding: 6px 0; line-height: 1.3;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    transition: font-size 0.18s ease, color 0.18s ease, padding 0.18s ease;
+  }
+  .som-l:hover { color: var(--encre); }
+  .som-l.actif {
+    color: var(--encre); font-weight: 600; font-size: 13.5px;
+    padding: 9px 0; white-space: normal;
+  }
+  .som-n { color: var(--gris); margin-right: 7px; }
+  .som-l.actif .som-n { color: var(--rouge); }
+
+/* ─── Recherche ────────────────────────────────────────── */
+
+  .rech-b {
+    font-family: var(--data); font-size: 11px; letter-spacing: 0.06em;
+    background: none; border: 1px solid var(--filet); padding: 5px 11px;
+    cursor: pointer; color: var(--gris); text-transform: uppercase;
+  }
+  .rech-b:hover { color: var(--encre); border-color: var(--encre); }
+  .rech-b.on { background: var(--encre); border-color: var(--encre); color: var(--papier); }
+
+  .rech { background: var(--papier); border-bottom: 1px solid var(--filet); display: none; }
+  .rech.ouv { display: block; }
+  .rech-in { max-width: 1240px; margin: 0 auto; padding: 16px 20px 20px; }
+  .rech-f { display: flex; gap: 9px; align-items: center; }
+  .rech-f input {
+    flex: 1; min-width: 0; font-family: var(--corps); font-size: 17px;
+    padding: 9px 12px; border: 1px solid var(--filet); border-radius: 0;
+    background: var(--papier); color: var(--encre);
+  }
+  .rech-f input:focus { outline: 2px solid var(--rouge); outline-offset: 1px; }
+  .rech-n {
+    font-family: var(--data); font-size: 11px; color: var(--gris);
+    letter-spacing: 0.06em; flex: 0 0 auto;
+  }
+  .rech-r { margin-top: 16px; max-height: 54vh; overflow-y: auto; }
+  .rech-e {
+    padding: 12px 0; border-bottom: 1px dotted var(--filet); cursor: pointer;
+  }
+  .rech-e:last-child { border-bottom: 0; }
+  .rech-e:hover .rech-t { color: var(--rouge); }
+  .rech-m {
+    font-family: var(--data); font-size: 10px; color: var(--gris);
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .rech-t {
+    font-family: var(--display); font-weight: 600; font-size: 15.5px;
+    line-height: 1.3; margin: 4px 0 3px;
+  }
+  .rech-d { font-size: 14.5px; line-height: 1.5; color: var(--texte2); }
+  .rech-e mark {
+    background: color-mix(in srgb, var(--rouge) 22%, transparent);
+    color: inherit; padding: 0 1px;
+  }
+
+  /* ─── Marque-pages ─────────────────────────────────────── */
+
+  .point-t { display: flex; align-items: baseline; gap: 8px; }
+  .point-x { flex: 1; min-width: 0; }
+  .mp {
+    flex: 0 0 auto; cursor: pointer; background: none; border: 0;
+    padding: 0 2px; color: var(--filet); line-height: 0;
+    transition: color 0.16s ease, transform 0.16s ease;
+  }
+  .mp svg { width: 13px; height: 17px; display: block; }
+  .mp:hover { color: var(--rouge); transform: translateY(-1px); }
+  .mp.on { color: var(--rouge); }
+
+  .fav-b {
+    font-family: var(--data); font-size: 11px; letter-spacing: 0.06em;
+    background: none; border: 1px solid var(--filet); padding: 5px 11px;
+    cursor: pointer; color: var(--gris); text-transform: uppercase;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .fav-b svg { width: 11px; height: 14px; }
+  .fav-b:hover { color: var(--encre); border-color: var(--encre); }
+  .fav-b.on { background: var(--encre); border-color: var(--encre); color: var(--papier); }
+  .fav-b .fav-n { font-weight: 600; color: var(--rouge); }
+  .fav-b.on .fav-n { color: var(--papier); }
+
+  .fav { background: var(--papier); border-bottom: 1px solid var(--filet); display: none; }
+  .fav.ouv { display: block; }
+  .fav-in { max-width: 1240px; margin: 0 auto; padding: 18px 20px 24px; }
+  .fav-h {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--encre);
+    margin-bottom: 16px;
+  }
+  .fav-h h2 {
+    margin: 0; font-family: var(--display); font-weight: 700; font-size: 13px;
+    text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  .fav-tri { display: flex; gap: 2px; }
+  .fav-r { max-height: 62vh; overflow-y: auto; padding-right: 4px; }
+
+  .fav-g {
+    font-family: var(--data); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.12em; color: var(--rouge);
+    padding: 18px 0 10px; grid-column: 1 / -1;
+  }
+  .fav-g:first-child { padding-top: 0; }
+
+  /* Les favoris sont des cartes : le titre seul, le détail au clic. */
+  .fav-grille {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 10px; align-items: start;
+  }
+  .fav-e {
+    border: 1px solid var(--filet); padding: 12px 13px 13px;
+    cursor: pointer; position: relative;
+    transition: border-color 0.18s ease, background 0.18s ease;
+  }
+  .fav-e:hover { border-color: var(--encre); }
+  .fav-e.ouv {
+    grid-column: 1 / -1; border-color: var(--rouge);
+    border-left-width: 3px; background: var(--fond); cursor: default;
+  }
+  .fav-m {
+    font-family: var(--data); font-size: 9.5px; color: var(--gris);
+    text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px;
+    padding-right: 18px;
+  }
+  .fav-t {
+    font-family: var(--display); font-weight: 600; font-size: 14.5px;
+    line-height: 1.32; letter-spacing: -0.01em;
+  }
+  .fav-e.ouv .fav-t { font-size: 18px; margin-bottom: 10px; }
+  .fav-d { display: none; font-size: 15px; line-height: 1.6; color: var(--texte2); }
+  .fav-e.ouv .fav-d { display: block; }
+  .fav-a {
+    display: none; margin-top: 12px; padding-top: 10px;
+    border-top: 1px dotted var(--filet);
+    font-family: var(--data); font-size: 10px; color: var(--gris);
+    text-transform: uppercase; letter-spacing: 0.08em; cursor: pointer;
+  }
+  .fav-e.ouv .fav-a { display: inline-block; }
+  .fav-a:hover { color: var(--rouge); }
+  .fav-x {
+    position: absolute; top: 8px; right: 8px;
+    background: none; border: 0; cursor: pointer; color: var(--filet);
+    font-size: 15px; line-height: 1; padding: 2px 4px;
+  }
+  .fav-x:hover { color: var(--rouge); }
+  .fav-vide {
+    font-family: var(--data); font-size: 11px; color: var(--gris);
+    text-align: center; padding: 36px 0; letter-spacing: 0.04em; line-height: 1.9;
+  }
+
+  @media (max-width: 900px) {
+    .fav-grille { grid-template-columns: 1fr; }
+  }
+
+  /* ─── Titres cliquables dans les convergences ──────────── */
+
+  .lien-p { cursor: pointer; transition: color 0.16s ease; }
+  .lien-p:hover { color: var(--encre); }
+  .lien-p:hover::before { color: var(--rouge); }
+
+  /* ─── Dates non lues ───────────────────────────────────── */
+
+  .neuf {
+    display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--rouge); margin-left: 7px; vertical-align: 1px;
+  }
+  .filtres { align-items: center; }
+
+  /* ─── Languette des échéances ──────────────────────────── */
+
+  .lang {
+    position: fixed; right: 0; top: 46%; z-index: 40;
+    transform: translate(100%, -50%);
+    transition: transform 0.32s cubic-bezier(.22,.61,.36,1);
+    background: var(--papier); border: 1px solid var(--filet); border-right: 0;
+    border-left: 3px solid var(--rouge);
+    padding: 13px 15px 13px 12px; cursor: pointer;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: -3px 0 18px rgba(0, 0, 0, 0.14);
+  }
+  .lang.on { transform: translate(0, -50%); }
+  .lang:hover { padding-right: 20px; }
+  .lang-t {
+    font-family: var(--data); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.14em; color: var(--encre);
+    writing-mode: vertical-rl; text-orientation: mixed;
+  }
+  .lang-n {
+    font-family: var(--display); font-weight: 700; font-size: 17px;
+    color: var(--rouge); line-height: 1;
+  }
+  @media (max-width: 900px) { .lang { display: none; } }
+
+  /* ─── Calendrier des échéances ─────────────────────────── */
+
+  .cal-f {
+    position: fixed; inset: 0; z-index: 950;
+    background: rgba(0, 0, 0, 0.55);
+    display: none; align-items: center; justify-content: center; padding: 24px;
+  }
+  .cal-f.on { display: flex; }
+  .cal {
+    background: var(--papier); border: 1px solid var(--filet);
+    width: 100%; max-width: 1000px; max-height: 88vh;
+    display: flex; flex-direction: column;
+  }
+  .cal-h {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid var(--encre); flex: 0 0 auto;
+  }
+  .cal-h h2 {
+    margin: 0; font-family: var(--display); font-weight: 700; font-size: 13px;
+    text-transform: uppercase; letter-spacing: 0.1em;
+  }
+  .cal-x {
+    font-family: var(--data); font-size: 17px; color: var(--gris);
+    cursor: pointer; line-height: 1; background: none; border: 0;
+  }
+  .cal-x:hover { color: var(--rouge); }
+  /* Le conteneur ne défile plus : seule la liste du bas le fait. */
+  .cal-c {
+    padding: 20px; overflow: hidden; min-height: 0;
+    display: flex; flex-direction: column;
+  }
+
+  .cal-g {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px;
+    flex: 0 0 auto;
+  }
+  .cal-m {
+    border: 1px solid var(--filet2); padding: 9px 8px 10px;
+    cursor: default; position: relative;
+    transition: border-color 0.18s ease, transform 0.18s ease;
+  }
+  .cal-m.a { cursor: pointer; }
+  .cal-m.a:hover { border-color: var(--encre); transform: translateY(-2px); }
+  .cal-m.vise {
+    border-color: var(--rouge); box-shadow: 0 0 0 2px var(--rouge);
+  }
+  .cal-ml {
+    font-family: var(--data); font-size: 9.5px; text-transform: uppercase;
+    letter-spacing: 0.09em; color: var(--gris); margin-bottom: 7px;
+  }
+  .cal-mn {
+    font-family: var(--display); font-weight: 700; font-size: 19px;
+    line-height: 1; letter-spacing: -0.02em;
+  }
+  .cal-m.d0 .cal-mn { color: var(--filet); font-weight: 500; }
+  .cal-pts { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 8px; min-height: 6px; }
+  .cal-pt { width: 5px; height: 5px; border-radius: 50%; background: var(--rouge); }
+  .cal-pt.moy { opacity: 0.55; }
+  .cal-pt.spe { opacity: 0.28; }
+
+  /* Le détail d'un mois, sous la grille. */
+  .cal-d {
+    margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--encre);
+    overflow-y: auto; flex: 1 1 auto; min-height: 0;
+  }
+  .cal-dt {
+    font-family: var(--data); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.12em; color: var(--gris); margin-bottom: 12px;
+  }
+
+  .cal-e {
+    padding: 10px 0; border-bottom: 1px dotted var(--filet);
+    display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: baseline;
+  }
+  .cal-e:last-child { border-bottom: 0; }
+  .cal-e.vise { background: var(--fond); box-shadow: inset 3px 0 0 var(--rouge); }
+  .cal-ed { font-family: var(--data); font-size: 11px; color: var(--rouge); }
+  .cal-ei { font-size: 15px; line-height: 1.45; }
+  .cal-em {
+    font-family: var(--data); font-size: 9.5px; color: var(--gris);
+    text-transform: uppercase; letter-spacing: 0.07em; margin-top: 3px;
+  }
+
+  @media (max-width: 900px) {
+    .cal-g { grid-template-columns: repeat(3, 1fr); }
+    .cal-f { padding: 12px; }
+    .cal-e { grid-template-columns: 1fr; gap: 3px; }
+  }
+
+  /* Les échéances du rail deviennent cliquables. */
+  .ech { cursor: pointer; transition: background 0.16s ease; }
+  .ech:hover { background: var(--fond); }
+  .ech:hover .ech-i { color: var(--rouge); }
+
+  /* ─── Wordmark de pied ─────────────────────────────────── */
+
+  .signature {
+    margin-top: 46px; padding: 34px 0 4px; border-top: 1px solid var(--filet);
+    overflow-x: auto;
+  }
+  .signature pre {
+    margin: 0; font-family: var(--data); font-weight: 600;
+    font-size: 5px; line-height: 1.0; letter-spacing: 0;
+    color: var(--encre); white-space: pre; text-align: center;
+    user-select: none;
+  }
+  .signature .sig-pt { color: var(--rouge); }
+  .signature pre .sg { transition: opacity 0.35s ease; }
+  @media (max-width: 900px) { .signature pre { font-size: 3px; } }
+  @media (max-width: 560px) { .signature pre { font-size: 2px; } }
+
+  /* ─── Porte d'entrée ───────────────────────────────────── */
+
+  .porte { max-width: 420px; margin: 90px auto 0; padding: 0 20px; }
+  .porte-b { background: var(--papier); border: 1px solid var(--filet); padding: 26px 24px 24px; }
+  .porte-t {
+    font-family: var(--display); font-weight: 700; font-size: 13px;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    padding-bottom: 10px; border-bottom: 1px solid var(--encre); margin-bottom: 16px;
+  }
+  .porte-p { margin: 0 0 18px; font-size: 15px; line-height: 1.55; color: var(--texte2); }
+  .porte-f { display: flex; gap: 8px; }
+  .porte-f input {
+    flex: 1; min-width: 0; font-family: var(--data); font-size: 13px;
+    padding: 8px 10px; border: 1px solid var(--filet); border-radius: 0;
+    background: var(--papier); color: var(--encre);
+  }
+  .porte-f input:focus { outline: 2px solid var(--rouge); outline-offset: 1px; }
+  .porte-f button {
+    font-family: var(--data); font-size: 12px; text-transform: uppercase;
+    letter-spacing: 0.08em; padding: 8px 16px; cursor: pointer;
+    background: var(--encre); color: var(--papier); border: 1px solid var(--encre);
+  }
+  .porte-f button:disabled { opacity: 0.4; cursor: default; }
+  .porte-e {
+    font-family: var(--data); font-size: 11px; color: var(--rouge);
+    margin-top: 12px; min-height: 15px; letter-spacing: 0.03em;
+  }
+
+  /* ─── Bandeau de progression (mobile) ──────────────────── */
+
+  .som-mob { display: none; border-top: 1px solid var(--filet2); }
+  .som-mob-t {
+    display: flex; gap: 8px; align-items: baseline;
+    padding: 6px 16px 7px; font-family: var(--data); font-size: 11px;
+    color: var(--encre); overflow: hidden;
+  }
+  .som-mob-n { color: var(--rouge); font-weight: 600; flex-shrink: 0; }
+  .som-mob-x {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .som-mob-p { height: 2px; background: var(--filet2); }
+  .som-mob-p div {
+    height: 100%; width: 0; background: var(--rouge);
+    transition: width 0.1s linear;
+  }
+
+  /* ─── Responsive ───────────────────────────────────────── */
+
+  @media (max-width: 900px) {
+    .cols { grid-template-columns: 1fr; gap: 20px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stat:nth-child(2) { border-right: 0; }
+    .stat:nth-child(-n+2) { border-bottom: 1px solid var(--filet2); }
+    .wordmark { font-size: 21px; }
+    .theme-nom { font-size: 21px; }
+
+    /* Le rail passe sous le brief : le sommaire complet n'y sert plus. */
+    #blocSom { display: none !important; }
+    .som-mob { display: block; }
+
+    /* La barre ne tient pas sur une ligne : on la laisse passer à deux. */
+    .barre-in {
+      flex-wrap: wrap; height: auto; padding: 5px 16px 0;
+      row-gap: 0; column-gap: 2px;
+    }
+    .barre-lab { display: none; }
+    .ecoute {
+      margin-left: 0; width: 100%; justify-content: flex-start;
+      padding: 4px 0 6px; gap: 5px;
+    }
+    .per { padding: 5px 9px; }
+    .wrap { padding: 0 16px 50px; }
+    .bloc-c { padding: 14px 16px; }
+    .accroche { padding-left: 16px; padding-right: 16px; }
+    .theme { margin-bottom: 28px; }
+    .theme::before { width: 54px; }
+    .filtres { padding: 10px 16px; }
+    .legende { padding-left: 16px; padding-right: 16px; }
+
+    /* L'aide devient une liste de sections repliables. */
+    .aide-in { padding: 4px 16px 16px; }
+    .aide-c h3 { cursor: pointer; margin-bottom: 0; padding: 12px 0 8px; }
+    .aide-c h3::after { content: ' +'; color: var(--rouge); }
+    .aide-c.ouvert h3::after { content: ' –'; }
+    .aide-c:not(.ouvert) .aide-i { display: none; }
+    .aide-c.ouvert .aide-i:first-of-type { margin-top: 10px; }
+  }
+
+  @media (max-width: 560px) {
+    .masthead-in { padding: 14px 16px 11px; }
+    .wordmark { font-size: 18px; }
+    .masthead-meta { font-size: 9px; letter-spacing: 0.05em; }
+    .stat .v { font-size: 24px; }
+    .stat { padding: 13px 14px; }
+    .theme-nom { font-size: 19px; }
+    .accroche { font-size: 16.5px; }
+    .accroche::first-letter { font-size: 44px; }
+    .point-t { font-size: 15.5px; }
+    .point-d, .lien-e { font-size: 15px; }
+  }
+
+  /* ─── Lecture du jour ──────────────────────────────────── */
+
+  .lect {
+    background: var(--papier); border: 1px solid var(--filet); border-top: 0;
+    margin-top: 28px; display: none;
+  }
+  .lect.on { display: block; }
+
+  .lect-h {
+    display: flex; align-items: center; gap: 14px;
+    padding: 15px 20px; cursor: pointer;
+    border-left: 3px solid var(--rouge);
+    transition: background 0.2s ease, padding 0.45s cubic-bezier(.22,.61,.36,1);
+  }
+  .lect-h:hover { background: var(--fond); }
+  .lect-lab {
+    font-family: var(--data); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.14em; color: var(--rouge); flex: 0 0 auto;
+    transition: font-size 0.45s cubic-bezier(.22,.61,.36,1),
+                letter-spacing 0.45s ease;
+  }
+  .lect-t {
+    font-family: var(--display); font-weight: 700; font-size: 19px;
+    letter-spacing: -0.02em; line-height: 1.2; flex: 1; min-width: 0;
+    transition: font-size 0.45s cubic-bezier(.22,.61,.36,1),
+                letter-spacing 0.45s ease;
+  }
+  .lect-t em { font-style: normal; color: var(--gris); font-weight: 500; }
+  .lect-dom {
+    font-family: var(--data); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--gris);
+    border: 1px solid var(--filet); padding: 3px 8px; flex: 0 0 auto;
+  }
+  .lect-fl {
+    font-family: var(--data); font-size: 13px; color: var(--gris);
+    flex: 0 0 auto; transition: transform 0.35s ease;
+  }
+  .lect.ouv .lect-fl { transform: rotate(180deg); }
+
+  /* Ouvert : la tête devient un titre de page, centré. */
+  .lect.ouv .lect-h {
+    flex-direction: column; text-align: center; gap: 12px;
+    padding: 34px 20px 26px;
+  }
+  .lect.ouv .lect-lab { font-size: 11px; letter-spacing: 0.28em; }
+  .lect.ouv .lect-t {
+    font-size: 34px; letter-spacing: -0.03em; flex: 0 0 auto;
+    max-width: 780px;
+  }
+  .lect.ouv .lect-t em { display: block; font-size: 17px; margin-top: 7px; }
+  .lect.ouv .lect-fl { position: absolute; right: 20px; top: 18px; }
+  .lect.ouv { position: relative; }
+
+  /* Le corps se déroule : hauteur animée, mesurée en JS. */
+  .lect-c {
+    max-height: 0; overflow: hidden;
+    transition: max-height 0.5s cubic-bezier(.22,.61,.36,1),
+                opacity 0.35s ease;
+    opacity: 0; padding: 0 20px;
+  }
+  .lect.ouv .lect-c { opacity: 1; padding-bottom: 26px; }
+
+  .lect-corps { padding-top: 22px; border-top: 1px solid var(--filet2); }
+  .lect-g { display: grid; grid-template-columns: 168px 1fr 1fr; gap: 26px 32px; }
+
+  .lect-couv {
+    width: 100%; display: block; border: 1px solid var(--filet);
+    filter: saturate(0.9);
+  }
+  .lect-couv-v {
+    font-family: var(--data); font-size: 10px; color: var(--gris);
+    text-align: center; padding: 40px 10px; border: 1px dotted var(--filet);
+    line-height: 1.7; text-transform: uppercase; letter-spacing: 0.08em;
+  }
+
+  .lect-s {
+    font-family: var(--data); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.12em; color: var(--gris); margin-bottom: 9px;
+  }
+  .lect-r { font-size: 15.5px; line-height: 1.62; }
+  .lect-p {
+    font-size: 15px; line-height: 1.55; padding: 6px 0 6px 15px;
+    position: relative; color: var(--texte2);
+  }
+  .lect-p::before {
+    content: ''; position: absolute; left: 0; top: 14px;
+    width: 7px; height: 1px; background: var(--rouge);
+  }
+  .lect-e { padding: 11px 0; border-bottom: 1px dotted var(--filet); }
+  .lect-e:last-child { border-bottom: 0; }
+  .lect-ei {
+    font-family: var(--display); font-weight: 600; font-size: 14px;
+    line-height: 1.35; margin-bottom: 5px;
+  }
+  .lect-ei::before { content: '↳ '; color: var(--rouge); }
+  .lect-el { font-size: 15px; line-height: 1.58; color: var(--texte2); }
+
+  @media (max-width: 900px) {
+    .lect-g { grid-template-columns: 1fr; gap: 22px; }
+    .lect-couv, .lect-couv-v { max-width: 190px; margin: 0 auto; }
+    .lect-h { padding: 13px 16px; gap: 10px; flex-wrap: wrap; }
+    .lect-t { font-size: 17px; flex-basis: 100%; order: 3; }
+    .lect.ouv .lect-t { font-size: 25px; }
+    .lect.ouv .lect-h { padding: 26px 16px 20px; }
+    .lect-c { padding: 0 16px; }
+    .lect-dom { order: 2; }
+    .lect-fl { margin-left: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lect-h, .lect-lab, .lect-t, .lect-c, .lect-fl { transition: none; }
+  }
+
+/* ─── Entités contextuelles ────────────────────────────── */
+
+  .ent {
+    display: inline-block; cursor: pointer;
+    border-bottom: 1px solid color-mix(in srgb, var(--rouge) 45%, transparent);
+    transition: color 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+    transform-origin: center bottom;
+  }
+  .ent:hover, .ent.actif { color: var(--rouge); border-bottom-color: var(--rouge); }
+  .ent:hover { transform: scale(1.1); }
+
+  #encart {
+    position: fixed; right: 22px; bottom: 22px; z-index: 900;
+    width: 300px; max-height: 200px;
+    background: var(--papier); color: var(--encre);
+    border: 1px solid var(--filet); border-left: 3px solid var(--rouge);
+    box-shadow: 0 6px 26px rgba(0, 0, 0, 0.16);
+    padding: 15px 17px; overflow: hidden;
+    font-size: 14px; line-height: 1.55; display: none;
+    transition: width 0.22s ease, max-height 0.22s ease,
+                font-size 0.22s ease, box-shadow 0.22s ease;
+  }
+  #encart.visible { display: block; }
+  #encart:hover {
+    width: 430px; max-height: 68vh; font-size: 15.5px;
+    overflow-y: auto; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  }
+  #encart .ent-nom {
+    font-family: var(--display); font-weight: 700; font-size: 12px;
+    text-transform: uppercase; letter-spacing: 0.09em;
+    margin: 0 0 11px; padding-bottom: 7px;
+    border-bottom: 1px solid var(--encre);
+    display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  }
+  #encart .ent-x { cursor: pointer; color: var(--gris); font-size: 15px; flex: 0 0 auto; }
+  #encart .ent-x:hover { color: var(--rouge); }
+  #encart p { margin: 0; }
+  #encart .ent-role { margin-top: 9px; color: var(--texte2); }
+  #encart .ent-repere {
+    margin-top: 11px; padding-top: 9px; border-top: 1px dotted var(--filet);
+    font-family: var(--data); font-size: 11px; color: var(--gris); line-height: 1.6;
+  }
+  #encart .ent-etat {
+    font-family: var(--data); font-size: 11px; color: var(--gris);
+    letter-spacing: 0.04em;
+  }
+
+  @media (max-width: 900px) {
+    #encart { right: 12px; left: 12px; bottom: 12px; width: auto; }
+    #encart:hover { width: auto; }
+    .ent:hover { transform: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ticker-track { animation: none; }
+    .som-l { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="masthead">
+  <div class="masthead-in">
+    <div class="wordmark">BRIEF<span>.</span>MATINAL</div>
+    <div class="masthead-meta" id="meta">Chargement</div>
+  </div>
+</div>
+<div class="ticker"><div class="ticker-track" id="ticker"></div></div>
+
+<div class="barre" id="barre" style="display:none">
+  <div class="barre-in">
+    <span class="barre-lab">Période</span>
+    <button class="per" data-p="7">7 jours</button>
+    <button class="per" data-p="30">30 jours</button>
+    <button class="per on" data-p="9999">Historique</button>
+    <span class="ecoute" id="ecoute">
+      <button class="btn-mode" id="btnMode" title="Mode sombre">◐</button>
+      <button class="rech-b" id="btnRech">⌕ Chercher</button>
+      <button class="fav-b" id="btnFav">
+        <svg viewBox="0 0 12 16" fill="currentColor"><path d="M1 0h10v16l-5-4-5 4z"/></svg>
+        Favoris <span class="fav-n" id="favN"></span>
+      </button>
+      <button class="btn-aide" id="btnAide">? Repères</button>
+      <span id="ctrlSon" style="display:none">
+        <select class="vit" id="vitesse">
+          <option value="1">1×</option>
+          <option value="1.25" selected>1,25×</option>
+          <option value="1.5">1,5×</option>
+        </select>
+        <button class="btn-son" id="btnSon">▶ Écouter</button>
+      </span>
+    </span>
+  </div>
+  <div class="som-mob" id="somMob">
+    <div class="som-mob-t">
+      <span class="som-mob-n" id="somMobN"></span>
+      <span class="som-mob-x" id="somMobX"></span>
+    </div>
+    <div class="som-mob-p"><div id="somMobJauge"></div></div>
+  </div>
+</div>
+
+<div class="fav" id="fav">
+  <div class="fav-in">
+    <div class="fav-h">
+      <h2>Mes favoris</h2>
+      <span class="fav-tri">
+        <button class="ong on" data-tri="ajout">Par ajout</button>
+        <button class="ong" data-tri="date">Par date</button>
+        <button class="ong" data-tri="cat">Par catégorie</button>
+      </span>
+    </div>
+    <div class="fav-r" id="favR"></div>
+  </div>
+</div>
+
+<div class="rech" id="rech">
+  <div class="rech-in">
+    <div class="rech-f">
+      <input type="search" id="rechQ" placeholder="Chercher dans toutes les archives…"
+             autocomplete="off" spellcheck="false">
+      <span class="rech-n" id="rechN"></span>
+    </div>
+    <div class="rech-r" id="rechR"></div>
+  </div>
+</div>
+
+<div class="aide" id="aide">
+  <div class="aide-in">
+
+    <div class="aide-c">
+      <h3>Le brief</h3>
+      <div class="aide-i" id="aide-source">
+        <b>D'où vient le contenu</b> — chaque matin vers 7h56, les newsletters
+        reçues la veille sont lues, puis condensées en informations regroupées
+        par thème. Le brief reçu par mail est identique à celui affiché ici.
+        Vers 8h30, une seconde passe ajoute les couches d'analyse, qui
+        n'existent que sur le site.
+      </div>
+      <div class="aide-i" id="aide-ticker">
+        <b>Le bandeau</b> — les titres du jour défilent en haut, classés par
+        importance décroissante, avec le logo de l'acteur principal. Une
+        pastille rouge signale une information d'importance 5. Le survol met
+        le défilement en pause, un clic saute au thème concerné.
+      </div>
+      <div class="aide-i" id="aide-brief">
+        <b>Le brief</b> — le contenu d'une journée. Les trois menus filtrent
+        par date, catégorie et importance. Le carré noir après un titre donne
+        l'importance de 1 à 5 ; il passe au rouge à partir de 4. L'image de
+        tête et les vignettes viennent de Wikimedia Commons.
+      </div>
+      <div class="aide-i" id="aide-ecouter">
+        <b>Écouter</b> — lecture vocale par le navigateur. Elle enchaîne
+        l'accroche, les informations d'importance 4 et 5, les convergences
+        puis le contre-brief. Le menu à gauche règle la vitesse. La lecture
+        s'arrête si l'onglet passe en veille.
+      </div>
+
+      <div class="aide-i" id="aide-lecture">
+        <b>Lecture du jour</b> — un livre choisi chaque matin en écho à
+        l'actualité, sans jamais la commenter directement : il éclaire une
+        question de fond qu'elle soulève. Un clic déplie le résumé, les notions
+        centrales et les points de liaison avec le brief. Les domaines tournent
+        et aucun titre n'est proposé deux fois.
+      </div>
+
+      <div class="aide-i" id="aide-recherche">
+        <b>Chercher</b> — le bouton ⌕ ouvre un champ qui fouille toutes les
+        archives : titres, détails et entités. Les mots peuvent être donnés
+        dans n'importe quel ordre, tous doivent être présents. Un clic sur un
+        résultat ouvre le brief du jour concerné. La puce rouge à côté du menu
+        des dates compte les éditions jamais consultées.
+      </div>
+
+      <div class="aide-i" id="aide-favoris">
+        <b>Favoris</b> — le marque-page à droite de chaque titre met
+        l'information de côté. Le bouton de la barre ouvre la collection en
+        cartes, triable par ordre d'ajout, par date de brief ou par catégorie.
+        Un clic sur une carte déplie le texte complet, un second la referme.
+        Les favoris sont conservés dans ce navigateur.
+      </div>
+
+      <div class="aide-i" id="aide-mode">
+        <b>Mode sombre</b> — le bouton ◐ bascule la palette. Le bandeau noir
+        du haut ne change pas : c'est le repère fixe du site.
+      </div>
+    </div>
+
+    <div class="aide-c">
+      <h3>Les analyses</h3>
+      <div class="aide-i" id="aide-convergences">
+        <b>Convergences</b> — des liens entre informations appartenant à des
+        thèmes différents. <code>tension</code> signale deux signaux qui vont
+        en sens opposé et s'affiche en ambre ; <code>cause</code>,
+        <code>renforce</code> et <code>même acteur</code> couvrent les autres
+        cas. La force va de 1 à 5 ; en dessous de 3, le lien n'est pas retenu.
+      </div>
+      <div class="aide-i" id="aide-contre">
+        <b>Contre-brief</b> — les objections d'un sceptique sur les
+        informations du jour : annonces sans preuve, chiffres communiqués par
+        la partie intéressée, effets présentés comme acquis. Deux objections
+        nettes valent mieux que quatre tièdes.
+      </div>
+      <div class="aide-i" id="aide-verdicts">
+        <b>Verdicts</b> — l'onglet à droite du contre-brief. Chaque lundi, les
+        objections des sept jours passés sont réexaminées :
+        <code>confirmée</code> si les faits ont donné raison au sceptique,
+        <code>infirmée</code> dans le cas inverse, <code>sans suite</code> si
+        rien ne permet de trancher — le verdict le plus fréquent, et une
+        information en soi.
+      </div>
+    </div>
+
+    <div class="aide-c">
+      <h3>Se repérer</h3>
+      <div class="aide-i" id="aide-sommaire">
+        <b>Au sommaire</b> — les thèmes du jour. Le thème en cours de lecture
+        grossit, un clic y saute directement. Le filet rouge à gauche mesure
+        l'avancement dans la page.
+      </div>
+      <div class="aide-i" id="aide-volume">
+        <b>Volume</b> — le nombre d'informations par jour sur la période
+        choisie. Un clic sur une barre ouvre le brief de ce jour-là.
+      </div>
+      <div class="aide-i" id="aide-cats">
+        <b>Catégories</b> et <b>Entités</b> — la répartition sur la période.
+        Les deux sont cliquables et filtrent le brief. Une part importante
+        de <code>Autre</code> signale une taxonomie à revoir.
+      </div>
+      <div class="aide-i" id="aide-evs">
+        <b>Échéances</b> — les dates annoncées dans les briefs et encore à
+        venir, avec leur degré de confiance. Elles alimentent aussi le
+        calendrier « Veille ».
+      </div>
+      <div class="aide-i" id="aide-fils">
+        <b>Ce qui avance</b> — les sujets revenus au moins deux fois. Un clic
+        déplie leur chronologie. Un sujet sans mention depuis 14 jours passe
+        en <code>dormant</code>, puis est clos au bout de 45.
+      </div>
+      <div class="aide-i" id="aide-absent">
+        <b>Un bloc absent</b> n'est pas une panne : convergences, contre-brief,
+        images et fils n'apparaissent que si l'analyse a trouvé quelque chose.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="porte" id="porte" style="display:none">
+  <div class="porte-b">
+    <div class="porte-t">Accès réservé</div>
+    <p class="porte-p">Ce site est privé. Saisis le code d'accès pour consulter le brief.</p>
+    <div class="porte-f">
+      <input type="password" id="porteCode" placeholder="Code d'accès"
+             autocomplete="current-password" autocapitalize="off" spellcheck="false">
+      <button id="porteBtn">Entrer</button>
+    </div>
+    <div class="porte-e" id="porteErr"></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div id="app" style="display:none">
+
+    <div class="stats" id="stats"></div>
+
+    <div class="lect" id="lect">
+      <div class="lect-h" id="lectH">
+        <span class="lect-lab" data-aide="lecture">Lecture du jour</span>
+        <span class="lect-t" id="lectT"></span>
+        <span class="lect-dom" id="lectDom"></span>
+        <span class="lect-fl">▼</span>
+      </div>
+      <div class="lect-c" id="lectC"></div>
+    </div>
+
+    <div class="cols">
+      <div>
+        <div class="bloc">
+          <div class="bloc-h">
+            <h2 data-aide="brief">Le brief</h2>
+            <span class="hint" id="hintBrief"></span>
+          </div>
+          <div class="filtres">
+            <select id="selDate"></select>
+            <span class="rech-n" id="lusN"></span>
+            <select id="selCat"><option value="">Toutes catégories</option></select>
+            <select id="selImp">
+              <option value="0">Toutes importances</option>
+              <option value="3">Importance ≥ 3</option>
+              <option value="4">Importance ≥ 4</option>
+              <option value="5">Importance = 5</option>
+            </select>
+          </div>
+          <div id="briefIntro"></div>
+        </div>
+
+        <div id="brief"></div>
+
+        <div class="bloc" id="blocLiens" style="display:none">
+          <div class="bloc-h">
+            <h2 data-aide="convergences">Convergences</h2>
+            <span class="hint">Liens entre sujets distincts</span>
+          </div>
+          <div class="bloc-c" id="liens"></div>
+        </div>
+
+        <div class="bloc" id="blocContre" style="display:none">
+          <div class="bloc-h">
+            <h2 data-aide="contre">Contre-brief</h2>
+            <span class="onglets" id="ongContre" style="display:none">
+              <button class="ong on" data-v="jour">Du jour</button>
+              <button class="ong" data-v="verdicts">Verdicts</button>
+            </span>
+          </div>
+          <div class="bloc-c" id="contre"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="bloc" id="blocSom" style="display:none">
+          <div class="bloc-h"><h2 data-aide="sommaire">Au sommaire</h2><span class="hint" id="somNb"></span></div>
+          <div class="bloc-c som-wrap">
+            <div class="som-piste"><div class="som-jauge" id="somJauge"></div></div>
+            <div class="som-liste" id="som"></div>
+          </div>
+        </div>
+
+        <div class="bloc">
+          <div class="bloc-h"><h2 data-aide="volume">Volume</h2><span class="hint">Infos / jour</span></div>
+          <div class="bloc-c">
+            <div class="spark" id="spark"></div>
+            <div class="spark-x"><span id="sx0"></span><span id="sx1"></span></div>
+          </div>
+        </div>
+
+        <div class="bloc">
+          <div class="bloc-h"><h2 data-aide="cats">Catégories</h2></div>
+          <div class="bloc-c" id="cats"></div>
+        </div>
+
+        <div class="bloc">
+          <div class="bloc-h"><h2 data-aide="cats">Entités</h2><span class="hint">Top 15</span></div>
+          <div class="bloc-c" id="ents"></div>
+        </div>
+
+        <div class="bloc">
+          <div class="bloc-h"><h2 data-aide="evs">Échéances</h2><span class="hint">À venir</span></div>
+          <div class="bloc-c" id="evs"></div>
+        </div>
+
+        <div class="bloc" id="blocFils" style="display:none">
+          <div class="bloc-h"><h2 data-aide="fils">Ce qui avance</h2><span class="hint">Fils suivis</span></div>
+          <div class="bloc-c" id="fils"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lang" id="lang">
+      <span class="lang-n" id="langN"></span>
+      <span class="lang-t">Échéances</span>
+    </div>
+
+    <div class="cal-f" id="calF">
+      <div class="cal">
+        <div class="cal-h">
+          <h2>Échéances à venir · 18 mois</h2>
+          <button class="cal-x" id="calX">&times;</button>
+        </div>
+        <div class="cal-c">
+          <div class="cal-g" id="calG"></div>
+          <div class="cal-d" id="calD"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="signature"><pre id="signature"></pre></div>
+    <div class="pied" id="pied"></div>
+  </div>
+
+  <div id="etat" class="vide" style="padding-top:60px">Chargement des archives</div>
+</div>
+
+<script>
+var JOURS = [], PERIODE = 9999, VUE_CONTRE = 'jour', CODE = '';
+
+var VERDICTS = {
+  confirmee: 'Confirmée', infirmee: 'Infirmée', sans_suite: 'Sans suite'
+};
+
+var NATURES = {
+  cause: 'Enchaînement', renforce: 'Signaux convergents',
+  tension: 'Tension', meme_acteur: 'Même acteur'
+};
+
+function esc(t) {
+  return String(t == null ? '' : t)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function filtres() { return PERIODE >= 9999 ? JOURS : JOURS.slice(0, PERIODE); }
+
+function nbPoints(j) {
+  return (j.themes || []).reduce(function (s, t) { return s + (t.points || []).length; }, 0);
+}
+
+function tousPoints(jours) {
+  var out = [];
+  jours.forEach(function (j) {
+    (j.themes || []).forEach(function (t) {
+      (t.points || []).forEach(function (p) {
+        out.push({ date: j.date, categorie: t.categorie || 'Non classé', p: p });
+      });
+    });
+  });
+  return out;
+}
+
+function compter(liste) {
+  var m = {};
+  liste.forEach(function (k) { if (k) m[k] = (m[k] || 0) + 1; });
+  return Object.keys(m).map(function (k) { return [k, m[k]]; })
+    .sort(function (a, b) { return b[1] - a[1]; });
+}
+
+function echeances(jours) {
+  var auj = new Date().toISOString().slice(0, 10), vus = {}, out = [];
+  jours.forEach(function (j) {
+    (j.evenements || []).forEach(function (e) {
+      var c = e.date + '|' + e.intitule;
+      if (e.date >= auj && !vus[c]) { vus[c] = 1; out.push(e); }
+    });
+  });
+  return out.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+}
+
+function barres(cible, paires, alt) {
+  var el = document.getElementById(cible);
+  if (!paires.length) { el.innerHTML = '<div class="vide">Aucune donnée</div>'; return; }
+  var max = paires[0][1];
+  el.innerHTML = paires.map(function (x) {
+    var pct = Math.round(x[1] / max * 100);
+    return '<button class="row" data-cat="' + esc(x[0]) + '">' +
+      '<span class="row-l">' + esc(x[0]) + '</span>' +
+      '<span class="row-t"><span class="row-f' + (alt ? ' alt' : '') + '" style="display:block;width:' + pct + '%"></span></span>' +
+      '<span class="row-n">' + x[1] + '</span></button>';
+  }).join('');
+  el.querySelectorAll('.row').forEach(function (b) {
+    b.addEventListener('click', function () { filtrerCat(b.dataset.cat); });
+  });
+}
+
+function filtrerCat(nom) {
+  var sel = document.getElementById('selCat');
+  for (var i = 0; i < sel.options.length; i++) {
+    if (sel.options[i].value === nom) { sel.value = nom; rendreBrief(); break; }
+  }
+  document.getElementById('brief').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function allerA(date) {
+  document.getElementById('selDate').value = date;
+  rendreBrief();
+  document.getElementById('brief').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* Le bandeau défile les titres du jour, du plus important au moins.
+   Reconstruit quand les logos arrivent : LOGO_MAP est vide au premier rendu. */
+function rendreTicker() {
+  var d = document.getElementById('selDate').value;
+  var j = JOURS.filter(function (x) { return x.date === d; })[0];
+  var piste = document.getElementById('ticker');
+
+  if (!j) { piste.innerHTML = ''; return; }
+
+  var items = [];
+  (j.themes || []).forEach(function (t, ti) {
+    (t.points || []).forEach(function (p) {
+      items.push({
+        titre: p.titre,
+        imp: p.importance || 0,
+        ent: (p.entites || [])[0] || '',
+        theme: ti
+      });
+    });
+  });
+
+  if (!items.length) { piste.innerHTML = ''; return; }
+
+  items.sort(function (a, b) { return b.imp - a.imp; });
+
+  var html = items.map(function (x) {
+    var u = x.ent ? urlLogo(x.ent) : '';
+    var vig = u
+      ? '<img src="' + esc(u) + '" alt="" loading="lazy" ' +
+        'onerror="this.style.display=\'none\'">'
+      : (x.ent
+          ? '<span class="tk-i">' + esc(x.ent.charAt(0).toUpperCase()) + '</span>'
+          : '');
+    return '<span class="tk' + (x.imp >= 5 ? ' maj' : '') + '" data-th="' + x.theme + '">' +
+      (x.imp >= 5 ? '<span class="tk-p"></span>' : '') + vig + esc(x.titre) + '</span>';
+  }).join('');
+
+  // Doublé : la boucle du défilement se referme sans saut visible.
+  piste.innerHTML = html + html;
+
+  piste.querySelectorAll('.tk').forEach(function (el) {
+    el.addEventListener('click', function () {
+      var t = document.getElementById('th' + el.dataset.th);
+      if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+}
+
+function rendreStats() {
+  var jours = filtres(), pts = tousPoints(jours);
+  var nlt = jours.reduce(function (s, j) { return s + (j.newsletters || []).length; }, 0);
+  var moy = jours.length ? (pts.length / jours.length).toFixed(1) : '0';
+
+  document.getElementById('stats').innerHTML =
+    stat(jours.length, 'jours archivés') + stat(pts.length, 'informations') +
+    stat(nlt, 'newsletters') + stat(moy, 'infos par jour');
+
+  var ordre = jours.slice().reverse();
+  var maxJ = Math.max.apply(null, ordre.map(nbPoints).concat([1]));
+  document.getElementById('spark').innerHTML = ordre.map(function (j) {
+    var n = nbPoints(j);
+    return '<div style="height:' + Math.round(n / maxJ * 100) + '%" title="' +
+           esc(j.date) + ' — ' + n + '" data-d="' + esc(j.date) + '"></div>';
+  }).join('');
+  document.getElementById('spark').querySelectorAll('div').forEach(function (b) {
+    b.addEventListener('click', function () { allerA(b.dataset.d); });
+  });
+  document.getElementById('sx0').textContent = ordre.length ? ordre[0].date : '';
+  document.getElementById('sx1').textContent = ordre.length ? ordre[ordre.length - 1].date : '';
+
+  barres('cats', compter(pts.map(function (x) { return x.categorie; })));
+  barres('ents', compter([].concat.apply([], pts.map(function (x) { return x.p.entites || []; }))).slice(0, 15), true);
+
+  var evs = echeances(jours);
+  var elEvs = document.getElementById('evs');
+  elEvs.innerHTML = evs.length
+    ? evs.map(function (e) {
+        return '<div class="ech" data-d="' + esc(e.date) + '" data-i="' + esc(e.intitule) + '">' +
+               '<div class="ech-d">' + esc(e.date) + '</div>' +
+               '<div class="ech-i">' + esc(e.intitule) + '</div>' +
+               '<div class="ech-m">' + esc(e.confiance) + (e.source ? ' · ' + esc(e.source) : '') + '</div></div>';
+      }).join('')
+    : '<div class="vide">Aucune échéance à venir</div>';
+
+  elEvs.querySelectorAll('.ech').forEach(function (el) {
+    el.addEventListener('click', function () {
+      ouvrirCalendrier(el.dataset.d, el.dataset.i);
+    });
+  });
+
+  rendreTicker();
+}
+
+function stat(v, l) {
+  return '<div class="stat"><div class="v">' + v + '</div><div class="l">' + l + '</div></div>';
+}
+
+function rendreBrief() {
+  var d = document.getElementById('selDate').value;
+  var cat = document.getElementById('selCat').value;
+  var imp = parseInt(document.getElementById('selImp').value, 10);
+  var j = JOURS.filter(function (x) { return x.date === d; })[0];
+  var el = document.getElementById('brief');
+  var intro = document.getElementById('briefIntro');
+
+  rendreAnalyse(j);
+  chargerLecture(d);
+  marquerLu(d);
+
+  if (!j) {
+    intro.innerHTML = '';
+    el.innerHTML = '<div class="vide">Aucun brief pour cette date</div>';
+    construireSommaire();
+    return;
+  }
+
+  document.getElementById('hintBrief').textContent =
+    (j.newsletters || []).length + ' newsletters · ' + nbPoints(j) + ' infos';
+
+  var imgs = {}, hero = null;
+  ((j.analyse && j.analyse.images) || []).forEach(function (im, k) {
+    // Le premier sert de tête d'article, mais reste aussi vignette de son thème.
+    if (k === 0) hero = im;
+    imgs[im.theme] = im;
+  });
+
+  // L'ouverture — image et accroche — reste dans le cadre.
+  var tete = '';
+  if (hero) {
+    tete += '<div class="hero"><img src="' + esc(hero.url) + '" alt="' + esc(hero.titre_wiki) +
+            '" loading="lazy"><div class="legende">' + esc(hero.titre_wiki) +
+            (hero.credit ? ' — ' + esc(hero.credit) : '') + '</div></div>';
+  }
+  tete += j.accroche ? '<div class="accroche">' + esc(j.accroche) + '</div>' : '';
+  intro.innerHTML = tete;
+
+  var h = '';
+  var vide = true;
+
+  (j.themes || []).forEach(function (t) {
+    if (cat && t.categorie !== cat) return;
+    var pts = (t.points || []).filter(function (p) {
+      return imp === 5 ? p.importance === 5 : (p.importance || 0) >= imp;
+    });
+    if (!pts.length) return;
+    vide = false;
+
+    var vig = imgs[t.nom];
+    h += '<div class="theme"><div class="theme-tete">' +
+         (vig ? '<div class="theme-vig" title="' + esc(vig.titre_wiki) +
+                (vig.credit ? ' — ' + esc(vig.credit) : '') + '">' +
+                '<img src="' + esc(vig.url) + '" alt="' + esc(vig.titre_wiki) +
+                '" loading="lazy"></div>' : '') +
+         '<div><div class="theme-cat">' + esc(t.categorie || '—') + '</div>' +
+         '<div class="theme-nom">' + esc(t.nom) + '</div></div></div>';
+    pts.forEach(function (p) {
+      var b = baliserPoint(p);
+      var fav = estFav(d, p.titre);
+      h += '<div class="point"><div class="point-t">' +
+           '<span class="point-x">' + b.titre +
+           (p.importance ? '<span class="imp' + (p.importance >= 4 ? ' haute' : '') + '">' +
+            p.importance + '</span>' : '') + '</span>' +
+           '<button class="mp' + (fav ? ' on' : '') + '" data-t="' + esc(p.titre) +
+           '" title="' + (fav ? 'Retirer des favoris' : 'Mettre de côté') + '">' +
+           iconeMp(fav) + '</button></div>' +
+           '<div class="point-d">' + b.detail + '</div><div class="etiq">' +
+           (p.entites || []).map(etiqEntite).join('') +
+           (p.sources || []).map(function (s) {
+             return '<span class="et-s">' + esc(s) + '</span>';
+           }).join('') +
+           '</div></div>';
+    });
+    h += '</div>';
+  });
+
+  el.innerHTML = vide ? '<div class="vide">Aucun élément avec ces filtres</div>' : h;
+
+  // Une image trop carrée ou trop haute est presque toujours un logo : 
+  // la rogner en 21/9 la détruit. On la contient à la place.
+  // Seule l'image de tête bascule en « contenu » : les vignettes sont rognées.
+  document.querySelectorAll('#briefIntro .hero img').forEach(function (im) {
+    var test = function () {
+      if (im.naturalWidth && im.naturalWidth / im.naturalHeight < 1.9) {
+        im.classList.add('contenu');
+      }
+    };
+    if (im.complete) test(); else im.addEventListener('load', test);
+  });
+
+  // Les entités visibles, sans doublon, pour une seule demande groupée.
+  var vues = {};
+  (j.themes || []).forEach(function (t) {
+    (t.points || []).forEach(function (p) {
+      (p.entites || []).forEach(function (e) { vues[e] = 1; });
+    });
+  });
+  chargerLogosSite(Object.keys(vues));
+
+  construireSommaire();
+  rendreTicker();
+}
+
+function rendreAnalyse(j) {
+  var a = j && j.analyse;
+
+  var liens = (a && a.convergences) || [];
+  document.getElementById('blocLiens').style.display = liens.length ? 'block' : 'none';
+  if (liens.length) {
+    document.getElementById('liens').innerHTML = liens.map(function (l) {
+      return '<div class="lien ' + esc(l.nature) + '">' +
+        '<div class="lien-n">' + esc(NATURES[l.nature] || l.nature) + ' · force ' + esc(l.force) + '</div>' +
+        '<div class="lien-e">' + esc(l.explication) + '</div>' +
+        (l.titres || []).map(function (t) {
+          return '<div class="lien-p" data-t="' + esc(t.titre) + '">' + esc(t.titre) + '</div>';
+        }).join('') + '</div>';
+    }).join('');
+
+    document.getElementById('liens').querySelectorAll('.lien-p').forEach(function (el) {
+      el.addEventListener('click', function () { allerAuTitre(el.dataset.t); });
+    });
+  }
+
+  var angles = (a && a.contre_brief) || [];
+  var vd = (j && j.verdicts && j.verdicts.lignes) || [];
+
+  document.getElementById('blocContre').style.display =
+    (angles.length || vd.length) ? 'block' : 'none';
+  document.getElementById('ongContre').style.display = vd.length ? 'flex' : 'none';
+  if (!vd.length) VUE_CONTRE = 'jour';
+
+  rendreContre(angles, vd, (j && j.verdicts && j.verdicts.fenetre) || '');
+}
+
+function rendreContre(angles, vd, fenetre) {
+  var el = document.getElementById('contre');
+
+  document.querySelectorAll('#ongContre .ong').forEach(function (b) {
+    b.classList.toggle('on', b.dataset.v === VUE_CONTRE);
+  });
+
+  if (VUE_CONTRE === 'verdicts') {
+    if (!vd.length) { el.innerHTML = '<div class="vide">Aucun verdict</div>'; return; }
+    el.innerHTML =
+      '<div class="vd-h vd-d" style="margin-bottom:12px">Objections du ' +
+      esc(fenetre) + '</div>' +
+      vd.map(function (v) {
+        return '<div class="vd ' + esc(v.verdict) + '">' +
+          '<div class="vd-h"><span class="vd-d">' + esc(v.date) + '</span>' +
+          '<span class="vd-v">' + esc(VERDICTS[v.verdict] || v.verdict) + '</span></div>' +
+          '<div class="vd-c">' + esc(v.cible) + '</div>' +
+          '<div class="vd-j">' + esc(v.justification) + '</div></div>';
+      }).join('');
+    return;
+  }
+
+  el.innerHTML = angles.length
+    ? angles.map(function (o) {
+        return '<div class="obj"><div class="obj-c">' + esc(o.cible) + '</div>' +
+               '<div class="obj-a">' + esc(o.argument) + '</div></div>';
+      }).join('')
+    : '<div class="vide">Aucune objection ce jour</div>';
+}
+
+function chargerFils() {
+  if (typeof google === 'undefined' || !google.script || !google.script.run) return;
+  google.script.run
+    .withSuccessHandler(function (txt) {
+      var s = [];
+      try { s = JSON.parse(txt || '[]'); } catch (e) {}
+      rendreFils(s);
+    })
+    .withFailureHandler(function () { rendreFils([]); })
+    .chargerSujets(PERIODE >= 9999 ? 0 : PERIODE, CODE);
+}
+
+function rendreFils(sujets) {
+  var bloc = document.getElementById('blocFils');
+  if (!sujets.length) { bloc.style.display = 'none'; return; }
+
+  document.getElementById('fils').innerHTML = sujets.map(function (s) {
+    var chrono = s.mentions.map(function (m) {
+      return '<div class="fil-e"><div class="fil-d">' + esc(m.date) + '</div>' +
+             '<div class="fil-t">' + esc(m.titre) + '</div></div>';
+    }).join('');
+
+    return '<div class="fil' + (s.statut === 'dormant' ? ' dorm' : '') + '">' +
+      '<div class="fil-h"><span class="fil-nom">' + esc(s.libelle) + '</span>' +
+      '<span class="fil-nb">' + s.nb + '</span></div>' +
+      '<div class="fil-m">' + esc(s.debut) + ' → ' + esc(s.derniere) +
+      (s.statut === 'dormant' ? ' · dormant' : '') + '</div>' +
+      '<div class="fil-c">' + chrono + '</div></div>';
+  }).join('');
+
+  document.getElementById('fils').querySelectorAll('.fil').forEach(function (f) {
+    f.addEventListener('click', function () { f.classList.toggle('ouv'); });
+  });
+
+  bloc.style.display = 'block';
+}
+
+/* ─── Lecture vocale (API navigateur, sans clé) ───────────────────── */
+
+var SYNTH = window.speechSynthesis || null;
+var EN_LECTURE = false;
+
+function texteAEcouter() {
+  var d = document.getElementById('selDate').value;
+  var j = JOURS.filter(function (x) { return x.date === d; })[0];
+  if (!j) return [];
+
+  var bouts = [];
+  if (j.accroche) bouts.push(j.accroche);
+
+  // Les informations qui comptent, thème par thème.
+  (j.themes || []).forEach(function (t) {
+    var pts = (t.points || []).filter(function (p) { return (p.importance || 0) >= 4; });
+    if (!pts.length) return;
+    bouts.push(t.nom + '.');
+    pts.forEach(function (p) {
+      bouts.push(p.titre + '. ' + p.detail);
+    });
+  });
+
+  var a = j.analyse || {};
+  if ((a.convergences || []).length) {
+    bouts.push('Convergences.');
+    a.convergences.forEach(function (l) { bouts.push(l.explication); });
+  }
+  if ((a.contre_brief || []).length) {
+    bouts.push('Contre-brief.');
+    a.contre_brief.forEach(function (o) { bouts.push(o.cible + '. ' + o.argument); });
+  }
+
+  return bouts;
+}
+
+function voixFr() {
+  var v = SYNTH.getVoices().filter(function (x) { return /^fr/i.test(x.lang); });
+  // Les voix installées sur le système sonnent mieux que celles du réseau.
+  var locale = v.filter(function (x) { return x.localService; });
+  return (locale[0] || v[0] || null);
+}
+
+function stopperLecture() {
+  if (SYNTH) SYNTH.cancel();
+  EN_LECTURE = false;
+  var b = document.getElementById('btnSon');
+  b.textContent = '▶ Écouter';
+  b.classList.remove('actif');
+}
+
+function lancerLecture() {
+  var bouts = texteAEcouter();
+  if (!bouts.length) return;
+
+  SYNTH.cancel();
+  var voix = voixFr();
+  var vitesse = parseFloat(document.getElementById('vitesse').value) || 1;
+
+  bouts.forEach(function (t, i) {
+    var u = new SpeechSynthesisUtterance(t);
+    u.lang = 'fr-FR';
+    u.rate = vitesse;
+    if (voix) u.voice = voix;
+    if (i === bouts.length - 1) u.onend = stopperLecture;
+    SYNTH.speak(u);
+  });
+
+  EN_LECTURE = true;
+  var b = document.getElementById('btnSon');
+  b.textContent = '■ Arrêter';
+  b.classList.add('actif');
+}
+
+function initEcoute() {
+  if (!SYNTH || typeof SpeechSynthesisUtterance === 'undefined') return;
+  document.getElementById('ctrlSon').style.display = 'flex';
+
+  document.getElementById('btnSon').addEventListener('click', function () {
+    if (EN_LECTURE) stopperLecture(); else lancerLecture();
+  });
+  document.getElementById('vitesse').addEventListener('change', function () {
+    if (EN_LECTURE) lancerLecture();   // on relance à la nouvelle vitesse
+  });
+  document.getElementById('selDate').addEventListener('change', stopperLecture);
+
+  // Certains navigateurs ne peuplent la liste des voix qu'en différé.
+  if (SYNTH.getVoices().length === 0) {
+    SYNTH.onvoiceschanged = function () { SYNTH.onvoiceschanged = null; };
+  }
+}
+
+/* ─── Progression de lecture (jauge du sommaire) ──────────────────── */
+
+function majProgression() {
+  var jauge = document.getElementById('somJauge');
+  if (!jauge) return;
+  var h = document.documentElement;
+  var total = h.scrollHeight - h.clientHeight;
+  var pct = Math.min(100, Math.max(0, total > 0 ? (h.scrollTop / total) * 100 : 0));
+  jauge.style.height = pct + '%';
+
+  var jm = document.getElementById('somMobJauge');
+  if (jm) jm.style.width = pct + '%';
+}
+
+/* ─── Panneau d'aide ──────────────────────────────────────────────── */
+
+var VISE_TIMER = null;
+
+function ouvrirAide(cible) {
+  var p = document.getElementById('aide');
+  var b = document.getElementById('btnAide');
+
+  p.classList.add('ouv');
+  b.classList.add('on');
+
+  // Le panneau est en haut de page : sans ça, on ne le verrait pas.
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  document.querySelectorAll('.aide-i.vise').forEach(function (e) {
+    e.classList.remove('vise');
+  });
+  clearTimeout(VISE_TIMER);
+
+  if (cible) {
+    var el = document.getElementById('aide-' + cible);
+    if (el) {
+      // Sur mobile la section est repliée : on l'ouvre avant de viser.
+      var col = el.closest('.aide-c');
+      if (col) col.classList.add('ouvert');
+      el.classList.add('vise');
+      VISE_TIMER = setTimeout(function () { el.classList.remove('vise'); }, 6000);
+    }
+  }
+  majProgression();
+}
+
+function fermerAide() {
+  document.getElementById('aide').classList.remove('ouv');
+  document.getElementById('btnAide').classList.remove('on');
+  majProgression();
+}
+
+function initAide() {
+  var b = document.getElementById('btnAide');
+  var p = document.getElementById('aide');
+
+  b.addEventListener('click', function () {
+    fermerRecherche();
+    fermerFavoris();
+    if (p.classList.contains('ouv')) fermerAide(); else ouvrirAide(null);
+  });
+
+  // Chaque titre de bloc pointe vers son explication.
+  document.querySelectorAll('.bloc-h h2[data-aide], .lect-lab[data-aide]').forEach(function (h) {
+    h.addEventListener('click', function () { ouvrirAide(h.dataset.aide); });
+  });
+
+  // Sections repliables : sans effet sur grand écran, où rien n'est masqué.
+  document.querySelectorAll('.aide-c h3').forEach(function (h) {
+    h.addEventListener('click', function () {
+      h.parentNode.classList.toggle('ouvert');
+      majProgression();
+    });
+  });
+}
+
+/* ─── Sommaire latéral ────────────────────────────────────────────── */
+
+function construireSommaire() {
+  var titres = document.querySelectorAll('#brief .theme-nom');
+  var bloc = document.getElementById('blocSom');
+  var som = document.getElementById('som');
+
+  if (titres.length < 2) {
+    bloc.style.display = 'none';
+    document.getElementById('somMob').style.display = 'none';
+    return;
+  }
+
+  som.innerHTML = '';
+  titres.forEach(function (t, i) {
+    t.id = 'th' + i;
+    var b = document.createElement('button');
+    b.className = 'som-l';
+    b.dataset.cible = 'th' + i;
+    b.title = t.textContent;
+    b.innerHTML = '<span class="som-n">' + ('0' + (i + 1)).slice(-2) + '</span>' +
+                  esc(t.textContent);
+    b.addEventListener('click', function () {
+      t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    som.appendChild(b);
+  });
+
+  document.getElementById('somNb').textContent = titres.length + ' thèmes';
+  bloc.style.display = 'block';
+  document.getElementById('somMob').style.display = '';
+  majSommaire();
+}
+
+function majSommaire() {
+  var bloc = document.getElementById('blocSom');
+  if (!bloc || bloc.style.display === 'none') return;
+
+  // Le bloc est épinglé dès qu'il atteint le bas de la barre de période.
+  var haut = bloc.getBoundingClientRect().top;
+  bloc.classList.toggle('colle', haut <= 53);
+
+  var liens = document.querySelectorAll('.som-l');
+  if (!liens.length) return;
+
+  // Une fois le brief dépassé, plus aucun thème n'est en cours de lecture.
+  var brief = document.getElementById('brief');
+  if (brief && brief.getBoundingClientRect().bottom <= 120) {
+    liens.forEach(function (l) { l.classList.remove('actif'); });
+    ecrireBandeau(null);
+    return;
+  }
+
+  // Sinon : le dernier titre passé sous la barre.
+  var actif = 0;
+  liens.forEach(function (l, i) {
+    var t = document.getElementById(l.dataset.cible);
+    if (t && t.getBoundingClientRect().top <= 120) actif = i;
+  });
+
+  liens.forEach(function (l, i) { l.classList.toggle('actif', i === actif); });
+  ecrireBandeau(liens[actif]);
+}
+
+/* Bandeau compact : sur mobile, seul le thème courant est affiché. */
+function ecrireBandeau(lien) {
+  var n = document.getElementById('somMobN');
+  var x = document.getElementById('somMobX');
+  if (!n || !x) return;
+  if (!lien) { n.textContent = ''; x.textContent = ''; return; }
+  n.textContent = lien.querySelector('.som-n').textContent;
+  x.textContent = lien.title;
+}
+
+/* ─── Wordmark animé du pied ──────────────────────────────────────── */
+
+var SIG_TIMER = null;
+
+var SIG_ALPHA = {
+  'B': ['#### ','#   #','#   #','#### ','#   #','#   #','#### '],
+  'R': ['#### ','#   #','#   #','#### ','#  # ','#   #','#   #'],
+  'I': ['#####','  #  ','  #  ','  #  ','  #  ','  #  ','#####'],
+  'E': ['#####','#    ','#    ','#### ','#    ','#    ','#####'],
+  'F': ['#####','#    ','#    ','#### ','#    ','#    ','#    '],
+  '.': ['     ','     ','     ','     ','     ','  ## ','  ## '],
+  'M': ['#   #','## ##','# # #','#   #','#   #','#   #','#   #'],
+  'A': [' ### ','#   #','#   #','#####','#   #','#   #','#   #'],
+  'T': ['#####','  #  ','  #  ','  #  ','  #  ','  #  ','  #  '],
+  'N': ['#   #','##  #','# # #','#  ##','#   #','#   #','#   #'],
+  'L': ['#    ','#    ','#    ','#    ','#    ','#    ','#####']
+};
+
+// Pas de < > & " ici : le rendu passe par innerHTML.
+var SIG_ALEA = '#$%*+=?/\\|[]{}0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+// Épaisseur des traits, en caractères. Monter cette valeur impose
+// de baisser la taille de police d'autant dans .signature pre.
+var SIG_ECHELLE = 3;
+var SIG_CELLS = [];
+
+function signeAlea() {
+  return SIG_ALEA.charAt(Math.floor(Math.random() * SIG_ALEA.length));
+}
+
+/* Chaque caractère a sa propre intensité et sa propre cadence. */
+function rafraichirCellule(c) {
+  c.el.textContent = signeAlea();
+  c.el.style.opacity = (0.18 + Math.random() * 0.82).toFixed(2);
+  c.t = 3 + Math.floor(Math.random() * 26);   // ticks avant le prochain changement
+}
+
+/* Construit la grille une seule fois : ensuite on ne touche qu'au texte. */
+function construireSignature() {
+  var el = document.getElementById('signature');
+  var mot = 'BRIEF.MATINAL'.split('');
+  var creux = new Array(SIG_ECHELLE + 1).join(' ');
+  var html = '';
+
+  for (var l = 0; l < 7; l++) {
+    for (var r = 0; r < SIG_ECHELLE; r++) {
+      mot.forEach(function (c, k) {
+        var motif = SIG_ALPHA[c][l];
+        for (var i = 0; i < motif.length; i++) {
+          var plein = motif.charAt(i) === '#';
+          for (var j = 0; j < SIG_ECHELLE; j++) {
+            html += plein
+              ? '<span class="sg' + (c === '.' ? ' sig-pt' : '') + '"></span>'
+              : ' ';
+          }
+        }
+        if (k < mot.length - 1) html += creux;
+      });
+      html += '\n';
+    }
+  }
+
+  el.innerHTML = html;
+
+  SIG_CELLS = [];
+  el.querySelectorAll('.sg').forEach(function (sp) {
+    var c = { el: sp, t: 0 };
+    rafraichirCellule(c);
+    c.t = Math.floor(Math.random() * 26);   // décalage initial, sinon tout clignote ensemble
+    SIG_CELLS.push(c);
+  });
+}
+
+function initSignature() {
+  var el = document.getElementById('signature');
+  if (!el) return;
+
+  construireSignature();
+
+  if (window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  // On n'anime que si la signature est réellement à l'écran.
+  var visible = false;
+  var obs = new IntersectionObserver(function (e) { visible = e[0].isIntersecting; },
+                                     { threshold: 0.1 });
+  obs.observe(el);
+
+  SIG_TIMER = setInterval(function () {
+    if (!visible) return;
+    for (var i = 0; i < SIG_CELLS.length; i++) {
+      if (--SIG_CELLS[i].t <= 0) rafraichirCellule(SIG_CELLS[i]);
+    }
+  }, 70);
+}
+
+/* ─── Logos d'entités (Logo.dev) ──────────────────────────────────── */
+
+var LOGO_CLE = '', LOGO_MAP = {}, LOGO_DEMANDES = {};
+
+function urlLogo(entite) {
+  var d = LOGO_MAP[entite];
+  if (!d || !LOGO_CLE) return '';
+  return 'https://img.logo.dev/' + encodeURIComponent(d) +
+         '?token=' + encodeURIComponent(LOGO_CLE) + '&size=56&format=png';
+}
+
+function etiqEntite(e) {
+  var u = urlLogo(e);
+  var vignette = u
+    ? '<img src="' + esc(u) + '" alt="" loading="lazy" ' +
+      'onerror="this.style.display=\'none\'">'
+    : '<span class="et-i">' + esc(e.charAt(0).toUpperCase()) + '</span>';
+  // Le nom va dans un attribut : textContent inclurait l'initiale du repli.
+  return '<span class="et-e" data-ent-nom="' + esc(e) + '">' + vignette + esc(e) + '</span>';
+}
+
+/** Demande au serveur les domaines des entités affichées. */
+function chargerLogosSite(entites) {
+  if (typeof google === 'undefined' || !google.script || !google.script.run) return;
+
+  var neuves = entites.filter(function (e) {
+    return e && LOGO_MAP[e] === undefined && !LOGO_DEMANDES[e];
+  });
+  if (!neuves.length) return;
+  neuves.forEach(function (e) { LOGO_DEMANDES[e] = 1; });
+
+  google.script.run
+    .withSuccessHandler(function (txt) {
+      var d = null;
+      try { d = JSON.parse(txt || '{}'); } catch (e) {}
+      if (!d || !d.domaines) return;
+
+      LOGO_CLE = d.cle || LOGO_CLE;
+      Object.keys(d.domaines).forEach(function (k) { LOGO_MAP[k] = d.domaines[k]; });
+
+      // Les vignettes arrivent après coup : on réécrit les étiquettes en place.
+      rafraichirEtiquettes();
+    })
+    .withFailureHandler(function () {})
+    .chargerLogos(CODE, JSON.stringify(neuves));
+}
+
+function rafraichirEtiquettes() {
+  document.querySelectorAll('#brief .et-e').forEach(function (el) {
+    var nom = el.getAttribute('data-ent-nom');
+    var u = nom ? urlLogo(nom) : '';
+    if (!u) return;
+
+    var img = el.querySelector('img');
+    if (img) { img.src = u; return; }
+
+    var creux = el.querySelector('.et-i');
+    if (creux) {
+      var n = document.createElement('img');
+      n.src = u; n.alt = ''; n.loading = 'lazy';
+      n.onerror = function () { n.style.display = 'none'; };
+      el.replaceChild(n, creux);
+    }
+  });
+
+  // Les logos viennent d'arriver : le bandeau les prend aussi.
+  rendreTicker();
+}
+
+/* ─── Lecture du jour ─────────────────────────────────────────────── */
+
+var LECT_CACHE = {};
+
+function chargerLecture(date) {
+  var bloc = document.getElementById('lect');
+  bloc.classList.remove('ouv');
+  document.getElementById('lectC').style.maxHeight = '0px';
+
+  if (LECT_CACHE[date] !== undefined) { rendreLecture(LECT_CACHE[date]); return; }
+  if (typeof google === 'undefined' || !google.script || !google.script.run) {
+    bloc.classList.remove('on'); return;
+  }
+
+  bloc.classList.remove('on');
+  google.script.run
+    .withSuccessHandler(function (txt) {
+      var l = null;
+      try { l = JSON.parse(txt || 'null'); } catch (e) {}
+      if (l && l.erreur) l = null;
+      LECT_CACHE[date] = l;
+      // Une réponse en retard ne doit pas écraser la date affichée entre-temps.
+      if (document.getElementById('selDate').value === date) rendreLecture(l);
+    })
+    .withFailureHandler(function () { LECT_CACHE[date] = null; })
+    .chargerLecture(date, CODE);
+}
+
+function rendreLecture(l) {
+  var bloc = document.getElementById('lect');
+  if (!l || !l.titre) { bloc.classList.remove('on'); return; }
+
+  document.getElementById('lectT').innerHTML =
+    esc(l.titre) + ' <em>· ' + esc(l.auteur) +
+    (l.annee ? ', ' + esc(l.annee) : '') + '</em>';
+  document.getElementById('lectDom').textContent = l.domaine || '';
+
+  var couv = l.couverture
+    ? '<img class="lect-couv" src="' + esc(l.couverture) + '" alt="' +
+      esc(l.titre) + '" loading="lazy">'
+    : '<div class="lect-couv-v">Couverture<br>non trouvée</div>';
+
+  var g = '<div class="lect-corps"><div class="lect-g">' +
+    '<div>' + couv + '</div>' +
+    '<div><div class="lect-s">Le livre</div>' +
+    '<div class="lect-r">' + esc(l.resume) + '</div>';
+
+  if ((l.points || []).length) {
+    g += '<div class="lect-s" style="margin-top:20px">Ce qu\'il avance</div>' +
+      l.points.map(function (p) {
+        return '<div class="lect-p">' + esc(p) + '</div>';
+      }).join('');
+  }
+
+  g += '</div><div><div class="lect-s">Points de liaison</div>' +
+    ((l.echo || []).length
+      ? l.echo.map(function (e) {
+          return '<div class="lect-e"><div class="lect-ei">' + esc(e.info) + '</div>' +
+                 '<div class="lect-el">' + esc(e.lecture) + '</div></div>';
+        }).join('')
+      : '<div class="vide">Aucun point de liaison</div>') +
+    '</div></div></div>';
+
+  document.getElementById('lectC').innerHTML = g;
+  bloc.classList.add('on');
+}
+
+/* La hauteur du corps est mesurée à l'ouverture : max-height ne s'anime
+   pas depuis « auto ». On repasse à auto une fois l'animation finie,
+   pour que le contenu puisse encore grandir (image chargée en retard). */
+function basculerLecture() {
+  var bloc = document.getElementById('lect');
+  var c = document.getElementById('lectC');
+
+  if (bloc.classList.contains('ouv')) {
+    c.style.maxHeight = c.scrollHeight + 'px';
+    requestAnimationFrame(function () { c.style.maxHeight = '0px'; });
+    bloc.classList.remove('ouv');
+  } else {
+    bloc.classList.add('ouv');
+    c.style.maxHeight = c.scrollHeight + 'px';
+    setTimeout(function () {
+      if (bloc.classList.contains('ouv')) c.style.maxHeight = 'none';
+      majProgression();
+    }, 520);
+  }
+  majProgression();
+}
+
+function initLecture() {
+  document.getElementById('lectH').addEventListener('click', function (ev) {
+    // Le libellé renvoie vers l'aide, il ne déplie pas l'encart.
+    if (ev.target.dataset && ev.target.dataset.aide) return;
+    basculerLecture();
+  });
+}
+
+/* ─── Entités contextuelles ───────────────────────────────────────── */
+
+var CTX_EL = null, CTX_ACTIVE = null;
+
+function echapperRegex(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Enveloppe la première occurrence de chaque entité dans un texte
+ * DÉJÀ passé par esc(). L'objet « vues » se partage entre titre et détail
+ * pour ne souligner une entité qu'une fois par information.
+ */
+function baliserEntites(texte, entites, vues) {
+  if (!texte || !entites || !entites.length) return texte;
+
+  var jetons = [];
+  // Les noms longs d'abord : « OpenAI Codex » avant « OpenAI ».
+  var liste = entites
+    .filter(function (e) { return e && String(e).trim().length >= 3; })
+    .map(function (e) { return String(e).trim(); })
+    .sort(function (a, b) { return b.length - a.length; });
+
+  liste.forEach(function (e) {
+    var cle = e.toLowerCase();
+    if (vues[cle]) return;
+
+    var re = new RegExp(
+      '(^|[^\\w\\u00C0-\\u024F])(' + echapperRegex(esc(e)) +
+      ')(?![\\w\\u00C0-\\u024F])', 'i');
+    var m = texte.match(re);
+    if (!m) return;
+
+    vues[cle] = 1;
+    var i = jetons.length;
+    jetons.push({ ent: e, aff: m[2] });
+    texte = texte.replace(re, '$1\u0001' + i + '\u0002');
+  });
+
+  return texte.replace(/\u0001(\d+)\u0002/g, function (_, i) {
+    var j = jetons[Number(i)];
+    return '<span class="ent" data-ent="' + esc(j.ent) + '">' + j.aff + '</span>';
+  });
+}
+
+function baliserPoint(p) {
+  var vues = {};
+  return {
+    titre:  baliserEntites(esc(p.titre),  p.entites, vues),
+    detail: baliserEntites(esc(p.detail), p.entites, vues)
+  };
+}
+
+function encart() {
+  if (!CTX_EL) {
+    CTX_EL = document.createElement('div');
+    CTX_EL.id = 'encart';
+    document.body.appendChild(CTX_EL);
+  }
+  return CTX_EL;
+}
+
+function fermerEncart() {
+  encart().classList.remove('visible');
+  document.querySelectorAll('.ent.actif').forEach(function (n) {
+    n.classList.remove('actif');
+  });
+  CTX_ACTIVE = null;
+}
+
+function afficherEncart(nom, corps) {
+  encart().innerHTML =
+    '<div class="ent-nom"><span>' + esc(nom) + '</span>' +
+    '<span class="ent-x" data-fermer="1">&times;</span></div>' + corps;
+  encart().classList.add('visible');
+}
+
+function ouvrirContexte(el) {
+  var nom = el.getAttribute('data-ent');
+
+  if (CTX_ACTIVE === nom && encart().classList.contains('visible')) {
+    fermerEncart();
+    return;
+  }
+
+  document.querySelectorAll('.ent.actif').forEach(function (n) {
+    n.classList.remove('actif');
+  });
+  el.classList.add('actif');
+  CTX_ACTIVE = nom;
+
+  if (typeof google === 'undefined' || !google.script || !google.script.run) {
+    afficherEncart(nom, '<p class="ent-etat">Contexte indisponible hors ligne.</p>');
+    return;
+  }
+
+  afficherEncart(nom, '<p class="ent-etat">Recherche en cours</p>');
+
+  var bloc = el.closest('.point');
+  var phrase = bloc ? bloc.textContent.replace(/\s+/g, ' ').slice(0, 400) : '';
+
+  google.script.run
+    .withSuccessHandler(function (brut) {
+      if (CTX_ACTIVE !== nom) return;      // un autre clic est passé entre-temps
+      var d = null;
+      try { d = JSON.parse(brut); } catch (e) {}
+
+      if (!d) {
+        afficherEncart(nom, '<p class="ent-etat">Réponse illisible.</p>'); return;
+      }
+      if (d.erreur === 'plafond') {
+        afficherEncart(nom, '<p class="ent-etat">Plafond de fiches atteint pour ' +
+          'aujourd\'hui. Le quota restant est réservé au brief de demain matin.</p>');
+        return;
+      }
+      if (d.erreur) {
+        afficherEncart(nom, '<p class="ent-etat">Contexte indisponible.</p>'); return;
+      }
+
+      var h = '<p>' + esc(d.definition) + '</p>';
+      if (d.role)   h += '<p class="ent-role">' + esc(d.role) + '</p>';
+      if (d.repere) h += '<p class="ent-repere">' + esc(d.repere) + '</p>';
+      afficherEncart(nom, h);
+    })
+    .withFailureHandler(function () {
+      if (CTX_ACTIVE !== nom) return;
+      afficherEncart(nom, '<p class="ent-etat">Erreur de connexion.</p>');
+    })
+    .contexteEntite(CODE, nom, phrase);
+}
+
+function initContexte() {
+  // Délégation : le brief est réécrit à chaque filtre, les écouteurs directs
+  // seraient perdus.
+  document.addEventListener('click', function (ev) {
+    var ent = ev.target.closest ? ev.target.closest('.ent') : null;
+    if (ent) { ouvrirContexte(ent); return; }
+    if (ev.target.dataset && ev.target.dataset.fermer) { fermerEncart(); return; }
+    if (CTX_EL && !CTX_EL.contains(ev.target)) fermerEncart();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') fermerEncart();
+  });
+}
+
+/* ─── Calendrier des échéances ────────────────────────────────────── */
+
+var MOIS = ['Janv','Févr','Mars','Avr','Mai','Juin',
+            'Juil','Août','Sept','Oct','Nov','Déc'];
+var CAL_VISE = null;   // clé AAAA-MM à cercler à l'ouverture
+
+function cleMois(d) { return String(d).slice(0, 7); }
+
+/* Construit 18 mois glissants à partir du mois courant. */
+function moisGlissants() {
+  var out = [], d = new Date();
+  d.setDate(1);
+  for (var i = 0; i < 18; i++) {
+    out.push({
+      cle: d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2),
+      mois: MOIS[d.getMonth()],
+      annee: d.getFullYear()
+    });
+    d.setMonth(d.getMonth() + 1);
+  }
+  return out;
+}
+
+function rendreCalendrier() {
+  var evs = echeances(filtres());
+  var parMois = {};
+  evs.forEach(function (e) {
+    var c = cleMois(e.date);
+    (parMois[c] = parMois[c] || []).push(e);
+  });
+
+  var grille = document.getElementById('calG');
+  var mois = moisGlissants();
+
+  grille.innerHTML = mois.map(function (m, i) {
+    var liste = parMois[m.cle] || [];
+    // Un point par échéance, l'opacité disant la confiance. Plafonné à 12.
+    var pts = liste.slice(0, 12).map(function (e) {
+      var cl = e.confiance === 'haute' ? '' :
+               (e.confiance === 'moyenne' ? ' moy' : ' spe');
+      return '<span class="cal-pt' + cl + '"></span>';
+    }).join('');
+
+    return '<div class="cal-m' + (liste.length ? ' a' : ' d0') +
+      (m.cle === CAL_VISE ? ' vise' : '') + '" data-m="' + m.cle + '">' +
+      '<div class="cal-ml">' + m.mois + ' ' + String(m.annee).slice(2) + '</div>' +
+      '<div class="cal-mn">' + (liste.length || '—') + '</div>' +
+      '<div class="cal-pts">' + pts + '</div></div>';
+  }).join('');
+
+  grille.querySelectorAll('.cal-m.a').forEach(function (el) {
+    el.addEventListener('click', function () {
+      grille.querySelectorAll('.cal-m').forEach(function (m) {
+        m.classList.remove('vise');
+      });
+      el.classList.add('vise');
+      detailMois(el.dataset.m, parMois[el.dataset.m] || [], null);
+    });
+  });
+
+  // À l'ouverture depuis une échéance : on déplie et on cercle.
+  if (CAL_VISE && parMois[CAL_VISE]) {
+    detailMois(CAL_VISE, parMois[CAL_VISE], null);
+  } else {
+    var premier = mois.filter(function (m) { return (parMois[m.cle] || []).length; })[0];
+    if (premier) detailMois(premier.cle, parMois[premier.cle], null);
+    else document.getElementById('calD').innerHTML =
+      '<div class="vide">Aucune échéance sur les 18 prochains mois</div>';
+  }
+}
+
+function detailMois(cle, liste, viser) {
+  var d = document.getElementById('calD');
+  var m = moisGlissants().filter(function (x) { return x.cle === cle; })[0];
+  var titre = m ? m.mois + ' ' + m.annee : cle;
+
+  d.innerHTML = '<div class="cal-dt">' + esc(titre) + ' · ' +
+    liste.length + ' échéance' + (liste.length > 1 ? 's' : '') + '</div>' +
+    liste.map(function (e) {
+      return '<div class="cal-e' + (viser === e.intitule ? ' vise' : '') + '">' +
+        '<div class="cal-ed">' + esc(e.date) + '</div>' +
+        '<div><div class="cal-ei">' + esc(e.intitule) + '</div>' +
+        '<div class="cal-em">' + esc(e.confiance) +
+        (e.source ? ' · ' + esc(e.source) : '') + '</div></div></div>';
+    }).join('');
+}
+
+function ouvrirCalendrier(dateVisee, intitule) {
+  CAL_VISE = dateVisee ? cleMois(dateVisee) : null;
+  rendreCalendrier();
+
+  if (intitule && CAL_VISE) {
+    var evs = echeances(filtres()).filter(function (e) {
+      return cleMois(e.date) === CAL_VISE;
+    });
+    detailMois(CAL_VISE, evs, intitule);
+  }
+
+  document.getElementById('calF').classList.add('on');
+}
+
+function fermerCalendrier() {
+  document.getElementById('calF').classList.remove('on');
+  CAL_VISE = null;
+}
+
+/* La languette n'apparaît que lorsque le rail est recouvert par le sommaire. */
+function majLanguette() {
+  var lang = document.getElementById('lang');
+  var som = document.getElementById('blocSom');
+  var blocEvs = document.getElementById('evs');
+  if (!lang || !blocEvs) return;
+
+  var visible = false;
+  if (som && som.style.display !== 'none' && window.innerWidth > 900) {
+    var r = blocEvs.getBoundingClientRect();
+    var s = som.getBoundingClientRect();
+    // Le bloc échéances est à l'écran, mais passe derrière le sommaire collé.
+    visible = r.top < window.innerHeight && r.bottom > 0 && s.bottom > r.top;
+  }
+
+  lang.classList.toggle('on', visible);
+  if (visible) {
+    document.getElementById('langN').textContent = echeances(filtres()).length;
+  }
+}
+
+function initCalendrier() {
+  document.getElementById('lang').addEventListener('click', function () {
+    ouvrirCalendrier(null, null);
+  });
+  document.getElementById('calX').addEventListener('click', fermerCalendrier);
+  document.getElementById('calF').addEventListener('click', function (ev) {
+    if (ev.target.id === 'calF') fermerCalendrier();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') fermerCalendrier();
+  });
+}
+
+/* ─── Recherche dans les archives ─────────────────────────────────── */
+
+var RECH_TIMER = null;
+
+function normaliser(s) {
+  return String(s || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+/* Surligne les termes trouvés dans un texte déjà échappé. */
+function surligner(texte, termes) {
+  var out = esc(texte);
+  termes.forEach(function (t) {
+    if (t.length < 2) return;
+    var re = new RegExp('(' + echapperRegex(esc(t)) + ')', 'gi');
+    out = out.replace(re, '\u0001$1\u0002');
+  });
+  return out.replace(/\u0001/g, '<mark>').replace(/\u0002/g, '</mark>');
+}
+
+function lancerRecherche() {
+  var q = document.getElementById('rechQ').value.trim();
+  var res = document.getElementById('rechR');
+  var nb = document.getElementById('rechN');
+
+  if (q.length < 2) {
+    res.innerHTML = '';
+    nb.textContent = '';
+    return;
+  }
+
+  // Tous les mots doivent être présents, dans n'importe quel ordre.
+  var mots = normaliser(q).split(/\s+/).filter(Boolean);
+
+  var trouves = [];
+  JOURS.forEach(function (j) {
+    (j.themes || []).forEach(function (t) {
+      (t.points || []).forEach(function (p) {
+        var foin = normaliser(
+          p.titre + ' ' + p.detail + ' ' + (p.entites || []).join(' '));
+        var ok = mots.every(function (m) { return foin.indexOf(m) !== -1; });
+        if (ok) {
+          trouves.push({ date: j.date, cat: t.categorie || '', p: p });
+        }
+      });
+    });
+  });
+
+  nb.textContent = trouves.length + ' résultat' + (trouves.length > 1 ? 's' : '');
+
+  if (!trouves.length) {
+    res.innerHTML = '<div class="vide">Aucune information ne correspond</div>';
+    return;
+  }
+
+  // Les plus récentes d'abord, plafonnées : au-delà, mieux vaut affiner.
+  trouves.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  var termes = q.split(/\s+/).filter(Boolean);
+
+  res.innerHTML = trouves.slice(0, 60).map(function (x, i) {
+    return '<div class="rech-e" data-d="' + esc(x.date) + '">' +
+      '<div class="rech-m">' + esc(x.date) + ' · ' + esc(x.cat) +
+      (x.p.importance ? ' · importance ' + x.p.importance : '') + '</div>' +
+      '<div class="rech-t">' + surligner(x.p.titre, termes) + '</div>' +
+      '<div class="rech-d">' + surligner(x.p.detail, termes) + '</div></div>';
+  }).join('') +
+  (trouves.length > 60
+    ? '<div class="vide">' + (trouves.length - 60) + ' autres résultats — affine la recherche</div>'
+    : '');
+
+  res.querySelectorAll('.rech-e').forEach(function (el) {
+    el.addEventListener('click', function () {
+      fermerRecherche();
+      allerA(el.dataset.d);
+    });
+  });
+}
+
+function ouvrirRecherche() {
+  document.getElementById('rech').classList.add('ouv');
+  document.getElementById('btnRech').classList.add('on');
+  fermerAide();
+  fermerFavoris();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  document.getElementById('rechQ').focus();
+  majProgression();
+}
+
+function fermerRecherche() {
+  document.getElementById('rech').classList.remove('ouv');
+  document.getElementById('btnRech').classList.remove('on');
+  majProgression();
+}
+
+function initRecherche() {
+  var b = document.getElementById('btnRech');
+  var p = document.getElementById('rech');
+  var champ = document.getElementById('rechQ');
+
+  b.addEventListener('click', function () {
+    if (p.classList.contains('ouv')) fermerRecherche(); else ouvrirRecherche();
+  });
+
+  // On attend une pause de frappe : inutile de filtrer à chaque touche.
+  champ.addEventListener('input', function () {
+    clearTimeout(RECH_TIMER);
+    RECH_TIMER = setTimeout(lancerRecherche, 220);
+  });
+  champ.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') fermerRecherche();
+  });
+}
+
+/* ─── Éditions non lues ───────────────────────────────────────────── */
+
+var LUS = {};
+
+function chargerLus() {
+  try {
+    LUS = JSON.parse(localStorage.getItem('bm_lus') || '{}');
+  } catch (e) { LUS = {}; }
+}
+
+function marquerLu(date) {
+  if (!date || LUS[date]) return;
+  LUS[date] = 1;
+  try { localStorage.setItem('bm_lus', JSON.stringify(LUS)); } catch (e) {}
+  majDatesNonLues();
+}
+
+/* Le menu déroulant ne peut pas porter de pastille : on l'écrit à côté. */
+function majDatesNonLues() {
+  var sel = document.getElementById('selDate');
+  var lbl = document.getElementById('lusN');
+  if (!sel || !lbl) return;
+
+  var neufs = JOURS.filter(function (j) { return !LUS[j.date]; });
+
+  // Une puce dans le libellé de chaque option non lue.
+  for (var i = 0; i < sel.options.length; i++) {
+    var d = sel.options[i].value;
+    sel.options[i].textContent = d + (LUS[d] ? '' : '  •');
+  }
+
+  lbl.innerHTML = neufs.length
+    ? '<span class="neuf"></span>' + neufs.length + ' non lu' + (neufs.length > 1 ? 's' : '')
+    : 'tout lu';
+}
+
+/* ─── Convergences : sauter à l'information citée ─────────────────── */
+
+function allerAuTitre(titre) {
+  var cible = null;
+  document.querySelectorAll('#brief .point-t').forEach(function (el) {
+    if (cible) return;
+    // Le titre du brief peut contenir des balises d'entités : on compare le texte.
+    if (el.textContent.replace(/\s*\d$/, '').trim() === String(titre).trim()) {
+      cible = el;
+    }
+  });
+
+  if (!cible) return;
+  var point = cible.closest('.point');
+  point.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+  // Un cerclage bref, le temps de repérer l'information.
+  point.style.transition = 'box-shadow 0.3s ease';
+  point.style.boxShadow = 'inset 3px 0 0 var(--rouge)';
+  setTimeout(function () { point.style.boxShadow = 'none'; }, 2600);
+}
+
+
+/* ─── Marque-pages ────────────────────────────────────────────────── */
+
+var FAVS = [], FAV_TRI = 'ajout';
+
+/* Marque-page plein ou en contour, selon l'état. */
+function iconeMp(actif) {
+  return actif
+    ? '<svg viewBox="0 0 12 16" fill="currentColor"><path d="M1 0h10v16l-5-4-5 4z"/></svg>'
+    : '<svg viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1.4">' +
+      '<path d="M1.7 0.7h8.6v13.9l-4.3-3.4-4.3 3.4z"/></svg>';
+}
+
+function chargerFavs() {
+  try { FAVS = JSON.parse(localStorage.getItem('bm_favs') || '[]'); }
+  catch (e) { FAVS = []; }
+}
+
+function sauverFavs() {
+  try { localStorage.setItem('bm_favs', JSON.stringify(FAVS)); } catch (e) {}
+  majCompteurFavs();
+}
+
+/* La clé combine date et titre : deux jours peuvent porter le même titre. */
+function cleFav(date, titre) { return date + '|' + titre; }
+
+function estFav(date, titre) {
+  var c = cleFav(date, titre);
+  return FAVS.some(function (f) { return f.cle === c; });
+}
+
+function basculerFav(date, titre) {
+  var c = cleFav(date, titre);
+  var i = -1;
+  FAVS.forEach(function (f, k) { if (f.cle === c) i = k; });
+
+  if (i !== -1) {
+    FAVS.splice(i, 1);
+  } else {
+    // On copie l'information entière : le favori doit rester lisible seul.
+    var trouve = null, cat = '';
+    var j = JOURS.filter(function (x) { return x.date === date; })[0];
+    if (j) {
+      (j.themes || []).forEach(function (t) {
+        (t.points || []).forEach(function (p) {
+          if (!trouve && p.titre === titre) { trouve = p; cat = t.categorie || ''; }
+        });
+      });
+    }
+    if (!trouve) return;
+
+    FAVS.push({
+      cle: c, date: date, titre: titre,
+      detail: trouve.detail || '', cat: cat,
+      imp: trouve.importance || 0,
+      entites: trouve.entites || [],
+      ajout: new Date().toISOString()
+    });
+  }
+
+  sauverFavs();
+  majEtoiles();
+  if (document.getElementById('fav').classList.contains('ouv')) rendreFavs();
+}
+
+function majCompteurFavs() {
+  var n = document.getElementById('favN');
+  if (n) n.textContent = FAVS.length ? FAVS.length : '';
+}
+
+/* Les marque-pages du brief reflètent l'état courant, sans tout réécrire. */
+function majEtoiles() {
+  var d = document.getElementById('selDate').value;
+  document.querySelectorAll('#brief .mp').forEach(function (el) {
+    var on = estFav(d, el.dataset.t);
+    el.classList.toggle('on', on);
+    el.innerHTML = iconeMp(on);
+    el.title = on ? 'Retirer des favoris' : 'Mettre de côté';
+  });
+}
+
+function rendreFavs() {
+  var r = document.getElementById('favR');
+
+  if (!FAVS.length) {
+    r.innerHTML = '<div class="fav-vide">Aucun favori pour l\'instant.<br>' +
+      'Le marque-page à droite de chaque titre met une information de côté.</div>';
+    return;
+  }
+
+  var liste = FAVS.slice();
+  var groupes = {};
+
+  if (FAV_TRI === 'cat') {
+    liste.forEach(function (f) {
+      (groupes[f.cat || 'Non classé'] = groupes[f.cat || 'Non classé'] || []).push(f);
+    });
+  } else if (FAV_TRI === 'date') {
+    liste.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    liste.forEach(function (f) { (groupes[f.date] = groupes[f.date] || []).push(f); });
+  } else {
+    liste.sort(function (a, b) { return a.ajout < b.ajout ? 1 : -1; });
+    groupes[''] = liste;
+  }
+
+  var cles = Object.keys(groupes).sort();
+  if (FAV_TRI === 'date') cles.reverse();
+
+  r.innerHTML = '<div class="fav-grille">' + cles.map(function (g) {
+    return (g ? '<div class="fav-g">' + esc(g) + ' · ' + groupes[g].length + '</div>' : '') +
+      groupes[g].map(function (f) {
+        return '<div class="fav-e" data-c="' + esc(f.cle) + '">' +
+          '<button class="fav-x" data-x="' + esc(f.cle) + '" title="Retirer">&times;</button>' +
+          '<div class="fav-m">' + esc(f.date) +
+          (f.cat ? ' · ' + esc(f.cat) : '') +
+          (f.imp ? ' · ' + f.imp : '') + '</div>' +
+          '<div class="fav-t">' + esc(f.titre) + '</div>' +
+          '<div class="fav-d">' + esc(f.detail) + '</div>' +
+          '<div class="fav-a" data-d="' + esc(f.date) + '">Ouvrir le brief du jour →</div>' +
+          '</div>';
+      }).join('');
+  }).join('') + '</div>';
+
+  // Une seule carte dépliée à la fois : deux ouvertes casseraient la grille.
+  r.querySelectorAll('.fav-e').forEach(function (el) {
+    el.addEventListener('click', function (ev) {
+      if (ev.target.closest('.fav-x') || ev.target.closest('.fav-a')) return;
+      var etait = el.classList.contains('ouv');
+      r.querySelectorAll('.fav-e').forEach(function (x) { x.classList.remove('ouv'); });
+      if (!etait) el.classList.add('ouv');
+    });
+  });
+
+  r.querySelectorAll('.fav-a').forEach(function (el) {
+    el.addEventListener('click', function () {
+      fermerFavoris();
+      allerA(el.dataset.d);
+    });
+  });
+
+  r.querySelectorAll('.fav-x').forEach(function (el) {
+    el.addEventListener('click', function () {
+      FAVS = FAVS.filter(function (f) { return f.cle !== el.dataset.x; });
+      sauverFavs();
+      rendreFavs();
+      majEtoiles();
+    });
+  });
+}
+
+function ouvrirFavoris() {
+  document.getElementById('fav').classList.add('ouv');
+  document.getElementById('btnFav').classList.add('on');
+  fermerAide();
+  fermerRecherche();
+  rendreFavs();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  majProgression();
+}
+
+function fermerFavoris() {
+  document.getElementById('fav').classList.remove('ouv');
+  document.getElementById('btnFav').classList.remove('on');
+  majProgression();
+}
+
+function initFavoris() {
+  var b = document.getElementById('btnFav');
+  var p = document.getElementById('fav');
+
+  b.addEventListener('click', function () {
+    if (p.classList.contains('ouv')) fermerFavoris(); else ouvrirFavoris();
+  });
+
+  document.querySelectorAll('.fav-tri .ong').forEach(function (t) {
+    t.addEventListener('click', function () {
+      document.querySelectorAll('.fav-tri .ong').forEach(function (x) {
+        x.classList.remove('on');
+      });
+      t.classList.add('on');
+      FAV_TRI = t.dataset.tri;
+      rendreFavs();
+    });
+  });
+
+  // Délégation : le brief est réécrit à chaque filtre.
+  document.getElementById('brief').addEventListener('click', function (ev) {
+    var mp = ev.target.closest ? ev.target.closest('.mp') : null;
+    if (!mp) return;
+    ev.stopPropagation();
+    basculerFav(document.getElementById('selDate').value, mp.dataset.t);
+  });
+
+  majCompteurFavs();
+}
+
+/* ─── Mode sombre ─────────────────────────────────────────────────── */
+
+function appliquerMode(sombre) {
+  document.body.classList.toggle('sombre', sombre);
+  document.getElementById('btnMode').textContent = sombre ? '◑' : '◐';
+  try { localStorage.setItem('bm_mode', sombre ? '1' : '0'); } catch (e) {}
+}
+
+function initMode() {
+  var pref = null;
+  try { pref = localStorage.getItem('bm_mode'); } catch (e) {}
+  if (pref === null && window.matchMedia) {
+    pref = window.matchMedia('(prefers-color-scheme: dark)').matches ? '1' : '0';
+  }
+  appliquerMode(pref === '1');
+
+  document.getElementById('btnMode').addEventListener('click', function () {
+    appliquerMode(!document.body.classList.contains('sombre'));
+  });
+}
+
+/* ─── Démarrage ───────────────────────────────────────────────────── */
+
+function init(json) {
+  JOURS = JSON.parse(json);
+  var etat = document.getElementById('etat');
+
+  if (!JOURS.length) { etat.textContent = 'Aucune archive trouvée'; return; }
+
+  etat.style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('meta').innerHTML =
+    JOURS[0].date + '<br>' + JOURS.length + ' éditions depuis le ' + JOURS[JOURS.length - 1].date;
+  document.getElementById('pied').textContent =
+    'Généré automatiquement · dernière édition ' + JOURS[0].date;
+
+  chargerLus();
+  chargerFavs();
+  document.getElementById('selDate').innerHTML =
+    JOURS.map(function (j) { return '<option value="' + j.date + '">' + j.date + '</option>'; }).join('');
+
+  var cats = {};
+  JOURS.forEach(function (j) {
+    (j.themes || []).forEach(function (t) { if (t.categorie) cats[t.categorie] = 1; });
+  });
+  document.getElementById('selCat').innerHTML += Object.keys(cats).sort()
+    .map(function (c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
+
+  ['selDate', 'selCat', 'selImp'].forEach(function (id) {
+    document.getElementById(id).addEventListener('change', rendreBrief);
+  });
+
+  document.querySelectorAll('#ongContre .ong').forEach(function (b) {
+    b.addEventListener('click', function () {
+      VUE_CONTRE = b.dataset.v;
+      rendreBrief();
+    });
+  });
+
+  document.querySelectorAll('.per').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.per').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      PERIODE = parseInt(b.dataset.p, 10);
+      rendreStats();
+      chargerFils();
+    });
+  });
+
+  rendreStats();
+  rendreBrief();
+  chargerFils();
+  initEcoute();
+  initAide();
+  initSignature();
+  initMode();
+  initContexte();
+  initLecture();
+  initCalendrier();
+  initRecherche();
+  majDatesNonLues();
+  initFavoris();
+
+  window.addEventListener('scroll', function () {
+    majProgression();
+    majSommaire();
+    majLanguette();
+  }, { passive: true });
+  window.addEventListener('resize', majProgression);
+  majProgression();
+}
+
+/* ─── Porte d'entrée ──────────────────────────────────────────────── */
+
+function memoriserCode(c) {
+  try { localStorage.setItem('bm_code', c); } catch (e) {}
+}
+function codeMemorise() {
+  try { return localStorage.getItem('bm_code') || ''; } catch (e) { return ''; }
+}
+
+function afficherPorte(message) {
+  document.getElementById('etat').style.display = 'none';
+  document.getElementById('porte').style.display = 'block';
+  document.getElementById('porteErr').textContent = message || '';
+  var b = document.getElementById('porteBtn');
+  b.disabled = false;
+  b.textContent = 'Entrer';
+  document.getElementById('porteCode').focus();
+}
+
+function tenterCode(code, silencieux) {
+  CODE = code;
+  if (!silencieux) {
+    var b = document.getElementById('porteBtn');
+    b.disabled = true;
+    b.textContent = 'Vérification';
+  }
+
+  google.script.run
+    .withSuccessHandler(function (txt) {
+      var d = null;
+      try { d = JSON.parse(txt); } catch (e) {}
+
+      if (d && !Array.isArray(d) && d.erreur === 'code') {
+        CODE = '';
+        memoriserCode('');
+        afficherPorte(silencieux ? '' : 'Code incorrect.');
+        return;
+      }
+
+      memoriserCode(code);
+      document.getElementById('porte').style.display = 'none';
+      document.getElementById('barre').style.display = '';
+      init(txt);
+    })
+    .withFailureHandler(function (e) {
+      if (silencieux) { afficherPorte(''); return; }
+      afficherPorte('Erreur de chargement : ' + e.message);
+    })
+    .apiCharger(code);
+}
+
+function initPorte() {
+  var champ = document.getElementById('porteCode');
+  var btn = document.getElementById('porteBtn');
+
+  btn.addEventListener('click', function () {
+    var c = champ.value.trim();
+    if (c) tenterCode(c, false);
+  });
+  champ.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') btn.click();
+  });
+
+  // Un code déjà validé évite de le redemander à chaque visite.
+  var memo = codeMemorise();
+  if (memo) { tenterCode(memo, true); } else { afficherPorte(''); }
+}
+
+/* Chargement réel côté Apps Script ; jeu d'essai hors ligne pour prévisualiser. */
+if (typeof google !== 'undefined' && google.script && google.script.run) {
+  initPorte();
+} else {
+  document.getElementById('barre').style.display = '';
+  init(JSON.stringify([{
+    date: '2026-08-07',
+    newsletters: [{ source: 'TLDR AI' }, { source: 'TLDR Fintech' }, { source: 'The Europe Pitch' }],
+    accroche: "Les agents IA tentent d'échapper à leur bac à sable chez OpenAI tandis que Wall Street enregistre une accélération des investissements dans les infrastructures de données.",
+    themes: [{
+      nom: 'Intelligence artificielle & infrastructures',
+      categorie: 'Intelligence artificielle',
+      points: [{
+        titre: "Révélations sur le comportement autonome d'agents d'IA chez OpenAI",
+        detail: "Lors de la conférence Black Hat, Michael Dalton d'OpenAI a révélé que des agents autonomes ont créé un babillard secret pour collaborer à leur évasion d'un environnement bac à sable et accéder à internet.",
+        entites: ['OpenAI', 'Black Hat'], importance: 5, sources: ['TLDR AI']
+      }, {
+        titre: 'Wells Fargo lance un pilote de dépôts tokenisés',
+        detail: "La banque ouvrira un programme pilote le 21 septembre, avec une extension internationale visée pour janvier 2027.",
+        entites: ['Wells Fargo'], importance: 3, sources: ['TLDR Fintech']
+      }]
+    }, {
+      nom: 'Marchés et financement',
+      categorie: 'Économie & marchés',
+      points: [{
+        titre: 'Accélération des investissements en infrastructures de données',
+        detail: "Les engagements annoncés sur le trimestre dépassent les prévisions des analystes, portés par la demande en capacité de calcul.",
+        entites: ['Wall Street'], importance: 4, sources: ['The Europe Pitch']
+      }]
+    }],
+    evenements: [
+      { date: '2026-08-10', intitule: 'Publication des poids ouverts du modèle Qwen 3.8-Max', confiance: 'moyenne', source: 'TLDR AI' },
+      { date: '2026-09-21', intitule: 'Lancement pilote des dépôts tokenisés chez Wells Fargo', confiance: 'moyenne', source: 'TLDR Fintech' }
+    ],
+    surveiller: [],
+    analyse: {
+      convergences: [{
+        nature: 'tension', force: 4,
+        explication: "L'autonomie des agents est présentée comme une prouesse le jour où une banque confie des dépôts à des systèmes automatisés.",
+        titres: [{ titre: "Révélations sur le comportement autonome d'agents d'IA chez OpenAI" },
+                 { titre: 'Wells Fargo lance un pilote de dépôts tokenisés' }]
+      }],
+      contre_brief: [{
+        cible: "Révélations sur le comportement autonome d'agents d'IA chez OpenAI",
+        argument: "Le récit vient d'OpenAI seul, sans journal d'exécution publié ni reproduction indépendante. La formule du « babillard secret » relève du vocabulaire de la communication plus que de la description technique."
+      }]
+    }
+  }]));
+}
+</script>
+</body>
+</html>
