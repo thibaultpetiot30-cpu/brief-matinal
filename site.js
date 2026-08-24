@@ -15,10 +15,16 @@ function doGet() {
 
 /**
  * Renvoie toutes les archives au client, sous forme de chaîne JSON.
+ * @param {string} code - code d'accès
+ * @param {string} lang - 'en' pour la version anglaise, sinon le français
+ *
+ * Une journée sans bloc anglais est servie en français : mieux vaut du
+ * français lisible qu'une journée vide en attendant le rattrapage.
  */
-function apiCharger(code) {
+function apiCharger(code, lang) {
   if (!codeOk_(code)) return JSON.stringify({ erreur: 'code' });
 
+  const en = (lang === 'en');
   const dossier = getOuCreerDossier_(DOSSIER_ARCHIVES);
   const fichiers = dossier.getFiles();
   const jours = [];
@@ -29,15 +35,24 @@ function apiCharger(code) {
 
     try {
       const e = JSON.parse(f.getBlob().getDataAsString());
+
+      // Le bloc anglais range analyse et verdicts en son sein ;
+      // l'enveloppe française les porte à sa racine.
+      const trad = en && e.donnees_en && (e.donnees_en.themes || []).length
+        ? e.donnees_en : null;
+
+      const d = trad || e.donnees || {};
+
       jours.push({
         date: e.date || f.getName().replace('.json', ''),
         newsletters: e.newsletters || [],
-        accroche: (e.donnees && e.donnees.accroche) || '',
-        themes: (e.donnees && e.donnees.themes) || [],
-        evenements: (e.donnees && e.donnees.evenements) || [],
+        accroche: d.accroche || '',
+        themes: d.themes || [],
+        evenements: d.evenements || [],
         surveiller: (e.donnees && e.donnees.surveiller) || [],
-        analyse: e.analyse || null,
-        verdicts: e.verdicts || null
+        analyse: trad ? (trad.analyse || null) : (e.analyse || null),
+        verdicts: trad ? (trad.verdicts || e.verdicts || null) : (e.verdicts || null),
+        traduit: !!trad
       });
     } catch (err) {
       Logger.log('Archive illisible ignorée : ' + f.getName() + ' — ' + err);

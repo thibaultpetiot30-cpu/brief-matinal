@@ -62,7 +62,7 @@ function analyserDate(date) {
     // Les images sont un bonus : leur panne ne doit rien emporter.
     let images = [];
     try {
-      images = chercherImages_(env) || [];
+            images = chercherImages_(env, date) || [];
     } catch (e) {
       Logger.log('Images en échec (ignoré) : ' + e);
     }
@@ -283,7 +283,7 @@ const NB_IMAGES = 8;
  * Wikipédia le plus illustratif, puis récupère l'image principale.
  * Rend un tableau vide plutôt qu'une image approximative.
  */
-function chercherImages_(env) {
+function chercherImages_(env, date) {
   const themes = (env.donnees && env.donnees.themes) || [];
   if (!themes.length) return [];
 
@@ -363,24 +363,102 @@ Logger.log('Sujets proposés : ' + JSON.stringify(d.sujets));
       enregistrerCacheImage_(titre, img);
       Utilities.sleep(400);
     }
-    Logger.log('  ' + titre + ' → ' + (img && img.url ? 'OK' : 'rien'));
+        Logger.log('  ' + titre + ' → ' + (img && img.url ? 'OK' : 'rien'));
     if (img && img.url) {
       out.push({
         theme: s.theme,
         titre_wiki: titre,
         url: img.url,
         credit: img.credit,
-        licence: img.licence
+        licence: img.licence || '',
+        description: img.description || '',
+        date_origine: img.date_origine || '',
+        lien: img.lien || ''
       });
     }
   });
 
-  return out;
+  return ordonnerHero_(out, date);
+}
+
+
+// ─── Anti-répétition de l'image de tête ──────────────────────────────
+
+// Fenêtre au-delà de laquelle un sujet peut resservir en tête.
+const HERO_FENETRE = 30;
+
+/**
+ * Relit les archives récentes et rend { titre_wiki: nombre de jours }
+ * pour les seules images de tête déjà utilisées.
+ */
+function herosRecents_(date, nbJours) {
+  const dossier = getOuCreerDossier_(DOSSIER_ARCHIVES);
+  const vus = {};
+  const base = new Date(date + 'T12:00:00');
+
+  for (let i = 1; i <= nbJours; i++) {
+    const d = new Date(base.getTime());
+    d.setDate(d.getDate() - i);
+    const nom = Utilities.formatDate(d, FUSEAU, 'yyyy-MM-dd') + '.json';
+
+    const it = dossier.getFilesByName(nom);
+    if (!it.hasNext()) continue;
+
+    try {
+      const env = JSON.parse(it.next().getBlob().getDataAsString());
+      const imgs = (env.analyse && env.analyse.images) || [];
+      // Seule la première image compte : c'est elle qui fait la tête d'article.
+      if (imgs.length && imgs[0].titre_wiki && vus[imgs[0].titre_wiki] === undefined) {
+        vus[imgs[0].titre_wiki] = i;
+      }
+    } catch (e) {
+      Logger.log('Archive ' + nom + ' illisible (ignorée) : ' + e);
+    }
+  }
+  return vus;
+}
+
+/**
+ * Remonte en tête la première image dont le sujet n'a pas servi récemment.
+ * Si tous ont servi, prend celui vu il y a le plus longtemps.
+ * Les vignettes de thème ne sont pas concernées : seul l'ordre change.
+ */
+function ordonnerHero_(images, date) {
+  if (!images || images.length < 2) return images;
+
+  let vus = {};
+  try {
+    vus = herosRecents_(date, HERO_FENETRE);
+  } catch (e) {
+    Logger.log('Historique des images illisible (ignoré) : ' + e);
+    return images;
+  }
+
+  let choix = -1;
+  for (let i = 0; i < images.length; i++) {
+    if (vus[images[i].titre_wiki] === undefined) { choix = i; break; }
+  }
+
+  // Tous déjà vus : on reprend le plus ancien plutôt que de renoncer.
+  if (choix === -1) {
+    let vieux = -1;
+    images.forEach(function (im, i) {
+      const age = vus[im.titre_wiki] || 0;
+      if (age > vieux) { vieux = age; choix = i; }
+    });
+  }
+
+  if (choix > 0) {
+    Logger.log('Image de tête : ' + images[choix].titre_wiki +
+               ' (au lieu de ' + images[0].titre_wiki + ', déjà vue)');
+    images.unshift(images.splice(choix, 1)[0]);
+  }
+  return images;
 }
 
 
 /**
- * Interroge Wikipédia (fr, repli en) : image principale + crédit.
+ * Interroge Wikipédia (fr, repli en) : image principale + métadonnées.
  * Rend null si l'article ou l'image n'existe pas.
  */
 function imageWikipedia_(titre) {
@@ -403,16 +481,77 @@ function imageWikipedia_(titre) {
       const page = pages[cle];
       if (!page.thumbnail || !page.thumbnail.source) continue;
 
+      const m = metaCommons_(page.pageimage);
+
       return {
         url: page.thumbnail.source,
-        credit: creditCommons_(page.pageimage),
-        licence: ''
+        fichier: page.pageimage || '',
+        credit: m.credit,
+        licence: m.licence,
+        description: m.description,
+        date_origine: m.date_origine,
+        lien: m.lien
       };
     } catch (e) {
       Logger.log('Wikipédia (' + langues[i] + ') ' + titre + ' : ' + e);
     }
   }
   return null;
+}
+
+
+/** Nettoie un champ Commons : balises HTML, espaces, longueur. */
+function nettoyerMeta_(v, max) {
+  if (!v) return '';
+  return String(v)
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+    .substring(0, max || 300);
+}
+
+
+/** Auteur, licence, description et date du fichier sur Commons. */
+function metaCommons_(nomFichier) {
+  const vide = { credit: '', licence: '', description: '', date_origine: '', lien: '' };
+  if (!nomFichier) return vide;
+
+  try {
+    const url = 'https://commons.wikimedia.org/w/api.php' +
+      '?action=query&format=json&prop=imageinfo' +
+      '&iiprop=extmetadata%7Curl' +
+      '&titles=' + encodeURIComponent('File:' + nomFichier);
+
+    const rep = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    if (rep.getResponseCode() !== 200) return vide;
+
+    const pages = JSON.parse(rep.getContentText()).query.pages;
+    const cle = Object.keys(pages)[0];
+    const info = pages[cle].imageinfo[0];
+    const meta = info.extmetadata || {};
+
+    const val = function (k) { return meta[k] ? meta[k].value : ''; };
+
+    const auteur = nettoyerMeta_(val('Artist'), 70);
+    const lic = nettoyerMeta_(val('LicenseShortName'), 40);
+    const desc = nettoyerMeta_(val('ImageDescription'), 600);
+    const dte = nettoyerMeta_(val('DateTimeOriginal'), 40);
+
+    return {
+      credit: [auteur, lic].filter(String).join(' · ') || 'Wikimedia Commons',
+      licence: lic,
+      description: desc,
+      date_origine: dte,
+      lien: info.descriptionurl || ''
+    };
+  } catch (e) {
+    Logger.log('Métadonnées Commons ' + nomFichier + ' : ' + e);
+    return { credit: 'Wikimedia Commons', licence: '', description: '', date_origine: '', lien: '' };
+  }
 }
 
 
@@ -456,7 +595,8 @@ function feuilleImages_() {
   let f = ss.getSheetByName('Images');
   if (!f) {
     f = ss.insertSheet('Images');
-    f.appendRow(['Titre Wikipédia', 'URL image', 'Crédit', 'Résolu le']);
+    f.appendRow(['Titre Wikipédia', 'URL image', 'Crédit', 'Résolu le',
+                 'Fichier', 'Licence', 'Description', 'Date origine', 'Lien Commons']);
   }
   return f;
 }
@@ -466,11 +606,23 @@ function chargerCacheImages_() {
   const cache = {};
   if (!f || f.getLastRow() < 2) return cache;
 
-  f.getRange(2, 1, f.getLastRow() - 1, 3).getValues().forEach(function (l) {
+  // 9 colonnes : les lignes écrites avant l'ajout des métadonnées
+  // rendent simplement des chaînes vides, sans casser la lecture.
+  const lignes = f.getRange(2, 1, f.getLastRow() - 1, 9).getValues();
+
+  lignes.forEach(function (l) {
     const titre = String(l[0]).trim();
     // Seuls les succès sont mis en cache : un échec doit pouvoir être retenté.
     if (titre && l[1]) {
-      cache[titre] = { url: String(l[1]), credit: String(l[2]), licence: '' };
+      cache[titre] = {
+        url: String(l[1]),
+        credit: String(l[2] || ''),
+        fichier: String(l[4] || ''),
+        licence: String(l[5] || ''),
+        description: String(l[6] || ''),
+        date_origine: String(l[7] || ''),
+        lien: String(l[8] || '')
+      };
     }
   });
   return cache;
@@ -482,6 +634,8 @@ function enregistrerCacheImage_(titre, img) {
   if (!f || !img || !img.url) return;
   f.appendRow([
     titre, img.url, img.credit,
-    Utilities.formatDate(new Date(), FUSEAU, 'yyyy-MM-dd HH:mm')
+    Utilities.formatDate(new Date(), FUSEAU, 'yyyy-MM-dd HH:mm'),
+    img.fichier || '', img.licence || '',
+    img.description || '', img.date_origine || '', img.lien || ''
   ]);
 }

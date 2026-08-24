@@ -44,7 +44,19 @@
     --bord:   #333333;
   }
 
-  * { box-sizing: border-box; }
+    * { box-sizing: border-box; }
+
+  /* Aucun élément ne peut élargir la page au-delà de l'écran. */
+    /* overflow-x sur html casse position:sticky : on le pose sur le seul
+     conteneur qui déborde, sans toucher au flux d'épinglage. */
+  html, body { max-width: 100%; }
+  .wrap { overflow-x: clip; }
+
+  /* La bande « À savoir » est en absolute : son cadre doit la contenir. */
+  .hero-i { overflow: hidden; }
+
+  /* L'encart de navigation ne pèse pas sur la largeur tant qu'il est masqué. */
+  .navj { max-width: calc(100vw - 24px); }
 
   body {
     margin: 0;
@@ -172,6 +184,15 @@
   }
   .btn-mode:hover { color: var(--encre); border-color: var(--encre); }
 
+    .btn-lang {
+    font-family: var(--data); font-size: 10px; letter-spacing: 0.08em;
+    background: none; border: 1px solid var(--filet); padding: 5px 8px;
+    cursor: pointer; color: var(--gris); text-transform: uppercase;
+    line-height: 1.2;
+  }
+  .btn-lang:hover { color: var(--encre); border-color: var(--encre); }
+  .btn-lang.on { background: var(--rouge); border-color: var(--rouge); color: #ffffff; }
+
   /* ─── Panneau d'aide ───────────────────────────────────── */
 
   .btn-aide {
@@ -239,7 +260,26 @@
     letter-spacing: 0.12em; color: var(--gris); margin-top: 7px;
   }
 
-  .cols { display: grid; grid-template-columns: 1fr 330px; gap: 28px; margin-top: 28px; }
+    .cols {
+    display: grid; grid-template-columns: 1fr 330px; gap: 28px; margin-top: 28px;
+    transition: grid-template-columns 0.42s cubic-bezier(.22,.61,.36,1),
+                gap 0.42s cubic-bezier(.22,.61,.36,1);
+  }
+  /* Passé les blocs du rail, seul le sommaire reste : il se resserre
+     et la colonne de lecture reprend la place libérée. */
+  .cols.seul { grid-template-columns: 1fr 208px; gap: 46px; }
+
+  .cols.seul #blocSom .bloc-c { padding-left: 14px; padding-right: 14px; }
+  .cols.seul .som-l { font-size: 10px; }
+  .cols.seul .som-l.actif { font-size: 12.5px; }
+  .cols.seul .som-n { margin-right: 5px; }
+
+  @media (max-width: 900px) {
+    .cols, .cols.seul { transition: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cols { transition: none; }
+  }
 
   .bloc { background: var(--papier); border: 1px solid var(--filet); margin-bottom: 20px; }
   .bloc-h {
@@ -398,11 +438,36 @@
   .row-f.alt { background: var(--rouge); }
   .row-n { font-family: var(--data); font-size: 11px; color: var(--gris); text-align: right; }
 
-  .ech { padding: 9px 0; border-bottom: 1px dotted var(--filet); }
+    .ech { padding: 9px 0; border-bottom: 1px dotted var(--filet); }
   .ech:last-child { border-bottom: 0; }
   .ech-d { font-family: var(--data); font-size: 11px; color: var(--rouge); font-weight: 500; }
   .ech-i { font-size: 14px; line-height: 1.45; margin: 3px 0; }
   .ech-m { font-family: var(--data); font-size: 10px; color: var(--gris); text-transform: uppercase; letter-spacing: 0.07em; }
+
+  /* En-tête d'horizon : la date brute ne dit pas si c'est imminent. */
+  .ech-g {
+    font-family: var(--data); font-size: 9.5px; text-transform: uppercase;
+    letter-spacing: 0.14em; color: var(--rouge);
+    padding: 14px 0 6px; display: flex; justify-content: space-between; gap: 8px;
+  }
+  .ech-g:first-child { padding-top: 0; }
+  .ech-g span:last-child { color: var(--gris); letter-spacing: 0.06em; }
+  .ech-g + .ech { border-top: 1px solid var(--encre); padding-top: 9px; }
+
+  .ech-r { color: var(--gris); font-weight: 400; }
+  .ech-r.chaud { color: var(--rouge); font-weight: 500; }
+
+  /* Le rail n'est qu'un aperçu : le reste vit dans le calendrier. */
+  .ech-plus {
+    display: block; width: 100%; text-align: left; background: none;
+    border: 0; border-top: 1px solid var(--encre); cursor: pointer;
+    font-family: var(--data); font-size: 10.5px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--gris);
+    margin-top: 12px; padding: 11px 0 2px;
+  }
+  .ech-plus:hover { color: var(--rouge); }
+  .ech-plus b { color: var(--encre); font-weight: 600; }
+  .ech-plus:hover b { color: var(--rouge); }
 
   .hero { border-bottom: 1px solid var(--filet2); background: var(--fond); }
   .hero img { width: 100%; display: block; aspect-ratio: 21/9; object-fit: cover;
@@ -483,12 +548,13 @@
     text-transform: uppercase; letter-spacing: 0.1em; text-align: center;
   }
 
-  /* ─── Sommaire latéral ─────────────────────────────────── */
+    /* ─── Sommaire latéral ─────────────────────────────────── */
 
   #blocSom {
     position: sticky; top: 52px; z-index: 10;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
   }
+
   /* Contour rouge seulement quand le bloc commence à se décoller. */
   #blocSom.colle {
     border-color: var(--rouge);
@@ -788,6 +854,118 @@
     .cal-e { grid-template-columns: 1fr; gap: 3px; }
   }
 
+    /* ─── Fenêtre d'un fil suivi ───────────────────────────── */
+
+  .fil-f {
+    position: fixed; inset: 0; z-index: 960;
+    background: rgba(0, 0, 0, 0.62);
+    display: none; align-items: center; justify-content: center; padding: 24px;
+  }
+  .fil-f.on { display: flex; }
+
+  .filw {
+    background: var(--papier); border: 1px solid var(--filet);
+    border-top: 3px solid var(--rouge);
+    width: 100%; max-width: 760px; max-height: 88vh;
+    display: flex; flex-direction: column;
+  }
+
+  .filw-h { padding: 20px 26px 0; flex: 0 0 auto; }
+  .filw-x {
+    float: right; font-family: var(--data); font-size: 19px; color: var(--gris);
+    cursor: pointer; line-height: 1; background: none; border: 0; padding: 0 0 0 12px;
+  }
+  .filw-x:hover { color: var(--rouge); }
+  .filw-lab {
+    font-family: var(--data); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.16em; color: var(--rouge); margin-bottom: 8px;
+  }
+  .filw-t {
+    font-family: var(--display); font-weight: 700; font-size: 27px;
+    letter-spacing: -0.028em; line-height: 1.15; margin: 0 0 18px;
+  }
+
+  /* Une ligne de chiffres : ce que la chronologie ne dit pas d'un coup d'œil. */
+  .filw-s {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--encre); border-bottom: 1px solid var(--filet);
+  }
+  .filw-si { padding: 12px 0 13px; border-right: 1px solid var(--filet2); }
+  .filw-si:last-child { border-right: 0; }
+  .filw-sv {
+    font-family: var(--display); font-weight: 700; font-size: 21px;
+    line-height: 1; letter-spacing: -0.02em;
+  }
+  .filw-sv.dorm { color: var(--gris); }
+  .filw-sl {
+    font-family: var(--data); font-size: 9px; text-transform: uppercase;
+    letter-spacing: 0.11em; color: var(--gris); margin-top: 6px;
+  }
+
+  .filw-c { padding: 4px 26px 24px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+
+  /* La frise : un filet continu, les entrées accrochées dessus. */
+  .frise { position: relative; padding-left: 22px; }
+  .frise::before {
+    content: ''; position: absolute; left: 3px; top: 26px; bottom: 8px;
+    width: 1px; background: var(--filet);
+  }
+
+  .frise-m {
+    font-family: var(--data); font-size: 9.5px; text-transform: uppercase;
+    letter-spacing: 0.14em; color: var(--rouge);
+    padding: 20px 0 10px; margin-left: -22px;
+    display: flex; align-items: baseline; gap: 9px;
+  }
+  .frise-m:first-child { padding-top: 14px; }
+  .frise-m span { color: var(--gris); letter-spacing: 0.06em; }
+  .frise-m::after {
+    content: ''; flex: 1; height: 1px; background: var(--filet2);
+  }
+
+  .frise-e {
+    position: relative; padding: 9px 0 11px; cursor: pointer;
+    transition: background 0.16s ease;
+  }
+  .frise-e::before {
+    content: ''; position: absolute; left: -22px; top: 15px;
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--papier); border: 1px solid var(--gris);
+    transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+  }
+  .frise-e:hover::before {
+    background: var(--rouge); border-color: var(--rouge); transform: scale(1.35);
+  }
+  .frise-e:hover .frise-t { color: var(--rouge); }
+
+  /* Les deux extrémités du fil se signalent. */
+  .frise-e.bout::before { background: var(--encre); border-color: var(--encre); }
+
+  .frise-d {
+    font-family: var(--data); font-size: 10px; color: var(--gris);
+    letter-spacing: 0.05em;
+  }
+  .frise-t {
+    font-family: var(--display); font-weight: 600; font-size: 15.5px;
+    line-height: 1.36; letter-spacing: -0.01em; margin-top: 3px;
+    transition: color 0.16s ease;
+  }
+  .frise-g {
+    font-family: var(--data); font-size: 9.5px; color: var(--filet);
+    text-transform: uppercase; letter-spacing: 0.09em; margin-top: 4px;
+  }
+
+  @media (max-width: 900px) {
+    .fil-f { padding: 0; align-items: stretch; }
+    .filw { max-width: none; max-height: none; height: 100%; border: 0; }
+    .filw-h { padding: 16px 18px 0; }
+    .filw-t { font-size: 22px; }
+    .filw-s { grid-template-columns: repeat(2, 1fr); }
+    .filw-si:nth-child(2) { border-right: 0; }
+    .filw-si:nth-child(-n+2) { border-bottom: 1px solid var(--filet2); }
+    .filw-c { padding: 4px 18px 24px; }
+  }
+
   /* Les échéances du rail deviennent cliquables. */
   .ech { cursor: pointer; transition: background 0.16s ease; }
   .ech:hover { background: var(--fond); }
@@ -886,7 +1064,18 @@
     .accroche { padding-left: 16px; padding-right: 16px; }
     .theme { margin-bottom: 28px; }
     .theme::before { width: 54px; }
-    .filtres { padding: 10px 16px; }
+        .filtres { padding: 10px 16px; gap: 6px; }
+    .filtres select { flex: 1 1 46%; min-width: 0; }
+    .filtres select:first-of-type { flex: 1 1 100%; }
+
+    /* Les stats tiennent en deux colonnes, sans déborder. */
+    .stats { max-width: 100%; }
+    .stat .v { font-size: 26px; }
+
+    /* Les boutons de la barre respirent moins et tiennent sur une ligne. */
+    .ecoute .btn-aide, .ecoute .rech-b, .ecoute .fav-b { padding: 5px 8px; font-size: 10px; }
+        .ecoute .btn-mode { padding: 4px 7px; }
+    .ecoute .btn-lang { padding: 4px 6px; font-size: 9.5px; }
     .legende { padding-left: 16px; padding-right: 16px; }
 
     /* L'aide devient une liste de sections repliables. */
@@ -1080,6 +1269,95 @@
     .ticker-track { animation: none; }
     .som-l { transition: none; }
   }
+
+/* ─── Navigation entre les journées ────────────────────── */
+
+  .navj {
+    position: fixed; top: 52px; left: 50%; z-index: 60;
+    transform: translate(-50%, -14px); opacity: 0; pointer-events: none;
+    display: flex; align-items: center; gap: 2px;
+    background: var(--papier); border: 1px solid var(--filet);
+    border-bottom: 2px solid var(--rouge);
+    padding: 4px 5px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
+    transition: opacity 0.22s ease,
+                transform 0.22s cubic-bezier(.22,.61,.36,1);
+  }
+  .navj.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .navj-d {
+    font-family: var(--data); font-size: 12px; letter-spacing: 0.07em;
+    color: var(--encre); padding: 0 9px; white-space: nowrap;
+  }
+  .navj-f {
+    font-family: var(--data); font-size: 13px; line-height: 1;
+    background: none; border: 0; padding: 6px 9px; cursor: pointer;
+    color: var(--gris);
+  }
+  .navj-f:hover:not(:disabled) { color: var(--rouge); }
+  .navj-f:disabled { opacity: 0.22; cursor: default; }
+  @media (max-width: 900px) { .navj { top: 76px; } }
+  @media (prefers-reduced-motion: reduce) { .navj { transition: none; } }
+
+  /* ─── Fiche « à savoir » de l'image de tête ────────────── */
+
+  .hero-i { position: relative; }
+
+  .hero-b {
+    position: absolute; left: 0; top: 0; bottom: 0; z-index: 2;
+    width: 30px; border: 0; padding: 0; cursor: pointer;
+    background: var(--rouge); color: #ffffff;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--data); font-size: 10px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.2em;
+    writing-mode: vertical-rl; text-orientation: mixed;
+    transition: width 0.22s cubic-bezier(.22,.61,.36,1), letter-spacing 0.22s ease;
+  }
+  .hero-b:hover { width: 38px; letter-spacing: 0.28em; }
+  .hero-b::after {
+    content: '▸'; position: absolute; bottom: 9px;
+    writing-mode: horizontal-tb; font-size: 9px;
+    transition: transform 0.3s ease;
+  }
+  .hero-b.on::after { transform: rotate(90deg); }
+
+  .hero-f {
+    max-height: 0; overflow: hidden;
+    transition: max-height 0.42s cubic-bezier(.22,.61,.36,1), opacity 0.3s ease;
+    opacity: 0; background: var(--papier);
+  }
+  .hero.ouv .hero-f { max-height: 440px; overflow-y: auto; opacity: 1; }
+
+  .hero-fc {
+    padding: 17px 20px 18px 30px;
+    border-top: 1px solid var(--filet);
+    border-left: 3px solid var(--rouge);
+  }
+  .hero-ft {
+    font-family: var(--display); font-weight: 700; font-size: 12px;
+    text-transform: uppercase; letter-spacing: 0.09em;
+    margin-bottom: 10px; padding-bottom: 7px;
+    border-bottom: 1px solid var(--encre);
+  }
+  .hero-d { margin: 0; font-size: 15px; line-height: 1.6; color: var(--texte2); }
+  .hero-m {
+    font-family: var(--data); font-size: 10.5px; color: var(--gris);
+    line-height: 1.7; margin-top: 11px; padding-top: 9px;
+    border-top: 1px dotted var(--filet);
+  }
+  .hero-l {
+    display: inline-block; margin-top: 9px;
+    font-family: var(--data); font-size: 10px; color: var(--rouge);
+    text-transform: uppercase; letter-spacing: 0.08em; text-decoration: none;
+  }
+  .hero-l:hover { text-decoration: underline; }
+
+  @media (max-width: 560px) {
+    .hero-b { width: 24px; font-size: 9px; letter-spacing: 0.14em; }
+    .hero-fc { padding: 15px 16px 16px 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-b, .hero-f { transition: none; }
+  }
+
 </style>
 </head>
 <body>
@@ -1099,11 +1377,12 @@
     <button class="per" data-p="30">30 jours</button>
     <button class="per on" data-p="9999">Historique</button>
     <span class="ecoute" id="ecoute">
-      <button class="btn-mode" id="btnMode" title="Mode sombre">◐</button>
+            <button class="btn-mode" id="btnMode" title="Mode sombre">◐</button>
+      <button class="btn-lang" id="btnLang" title="Read in English">EN</button>
       <button class="rech-b" id="btnRech">⌕ Chercher</button>
       <button class="fav-b" id="btnFav">
         <svg viewBox="0 0 12 16" fill="currentColor"><path d="M1 0h10v16l-5-4-5 4z"/></svg>
-        Favoris <span class="fav-n" id="favN"></span>
+        <span id="favLab">Favoris</span> <span class="fav-n" id="favN"></span>
       </button>
       <button class="btn-aide" id="btnAide">? Repères</button>
       <span id="ctrlSon" style="display:none">
@@ -1284,6 +1563,12 @@
   </div>
 </div>
 
+<div class="navj" id="navJ">
+  <button class="navj-f" id="navJPrec" title="Jour précédent (←)">←</button>
+  <span class="navj-d" id="navJDate"></span>
+  <button class="navj-f" id="navJSuiv" title="Jour suivant (→)">→</button>
+</div>
+
 <div class="wrap">
   <div id="app" style="display:none">
 
@@ -1370,7 +1655,7 @@
         </div>
 
         <div class="bloc">
-          <div class="bloc-h"><h2 data-aide="evs">Échéances</h2><span class="hint">À venir</span></div>
+                    <div class="bloc-h"><h2 data-aide="evs">Échéances</h2><span class="hint" id="evsNb">À venir</span></div>
           <div class="bloc-c" id="evs"></div>
         </div>
 
@@ -1384,6 +1669,18 @@
     <div class="lang" id="lang">
       <span class="lang-n" id="langN"></span>
       <span class="lang-t">Échéances</span>
+    </div>
+
+        <div class="fil-f" id="filF">
+      <div class="filw">
+        <div class="filw-h">
+          <button class="filw-x" id="filX">&times;</button>
+          <div class="filw-lab">Fil suivi</div>
+          <h2 class="filw-t" id="filT"></h2>
+          <div class="filw-s" id="filS"></div>
+        </div>
+        <div class="filw-c"><div class="frise" id="filFrise"></div></div>
+      </div>
     </div>
 
     <div class="cal-f" id="calF">
@@ -1410,13 +1707,35 @@
 var JOURS = [], PERIODE = 9999, VUE_CONTRE = 'jour', CODE = '';
 
 var VERDICTS = {
-  confirmee: 'Confirmée', infirmee: 'Infirmée', sans_suite: 'Sans suite'
+  fr: { confirmee: 'Confirmée', infirmee: 'Infirmée', sans_suite: 'Sans suite' },
+  en: { confirmee: 'Upheld', infirmee: 'Overturned', sans_suite: 'No outcome' }
 };
 
 var NATURES = {
-  cause: 'Enchaînement', renforce: 'Signaux convergents',
-  tension: 'Tension', meme_acteur: 'Même acteur'
+  fr: { cause: 'Enchaînement', renforce: 'Signaux convergents',
+        tension: 'Tension', meme_acteur: 'Même acteur' },
+  en: { cause: 'Chain of events', renforce: 'Converging signals',
+        tension: 'Tension', meme_acteur: 'Same actor' }
 };
+
+/* Les valeurs viennent des données (« tension », « confirmee ») : elles ne
+   passent pas par le dictionnaire, qui est indexé sur du français. */
+function lab(table, cle) {
+  var m = table[LANGUE] || table.fr;
+  return m[cle] || cle;
+}
+
+/* Pour les chaînes composées, que le dictionnaire ne peut pas indexer. */
+function fr_en(fr, en) { return LANGUE === 'en' ? en : fr; }
+
+/* Le message d'attente doit pouvoir être retraduit après coup. */
+var ETAT_CLE = 'Chargement des archives';
+
+function majEtat(cle) {
+  ETAT_CLE = cle;
+  var e = document.getElementById('etat');
+  if (e) e.textContent = t(cle);
+}
 
 function esc(t) {
   return String(t == null ? '' : t)
@@ -1433,9 +1752,14 @@ function nbPoints(j) {
 function tousPoints(jours) {
   var out = [];
   jours.forEach(function (j) {
-    (j.themes || []).forEach(function (t) {
-      (t.points || []).forEach(function (p) {
-        out.push({ date: j.date, categorie: t.categorie || 'Non classé', p: p });
+        (j.themes || []).forEach(function (th) {
+      (th.points || []).forEach(function (p) {
+                out.push({
+          date: j.date,
+          categorie: th.categorie ? t(th.categorie) : fr_en('Non classé', 'Unclassified'),
+          catFr: th.categorie || '',
+          p: p
+        });
       });
     });
   });
@@ -1462,11 +1786,11 @@ function echeances(jours) {
 
 function barres(cible, paires, alt) {
   var el = document.getElementById(cible);
-  if (!paires.length) { el.innerHTML = '<div class="vide">Aucune donnée</div>'; return; }
+    if (!paires.length) { el.innerHTML = '<div class="vide">' + t('Aucune donnée') + '</div>'; return; }
   var max = paires[0][1];
   el.innerHTML = paires.map(function (x) {
     var pct = Math.round(x[1] / max * 100);
-    return '<button class="row" data-cat="' + esc(x[0]) + '">' +
+    return '<button class="row" data-cat="' + esc(x[2] || x[0]) + '">' +
       '<span class="row-l">' + esc(x[0]) + '</span>' +
       '<span class="row-t"><span class="row-f' + (alt ? ' alt' : '') + '" style="display:block;width:' + pct + '%"></span></span>' +
       '<span class="row-n">' + x[1] + '</span></button>';
@@ -1544,8 +1868,10 @@ function rendreStats() {
   var moy = jours.length ? (pts.length / jours.length).toFixed(1) : '0';
 
   document.getElementById('stats').innerHTML =
-    stat(jours.length, 'jours archivés') + stat(pts.length, 'informations') +
-    stat(nlt, 'newsletters') + stat(moy, 'infos par jour');
+        stat(jours.length, fr_en('jours archivés', 'days archived')) +
+    stat(pts.length, fr_en('informations', 'items')) +
+    stat(nlt, 'newsletters') +
+    stat(moy, fr_en('infos par jour', 'items per day'));
 
   var ordre = jours.slice().reverse();
   var maxJ = Math.max.apply(null, ordre.map(nbPoints).concat([1]));
@@ -1560,31 +1886,130 @@ function rendreStats() {
   document.getElementById('sx0').textContent = ordre.length ? ordre[0].date : '';
   document.getElementById('sx1').textContent = ordre.length ? ordre[ordre.length - 1].date : '';
 
-  barres('cats', compter(pts.map(function (x) { return x.categorie; })));
+  // La paire porte un troisième champ : la valeur française, pour le filtre.
+  var parCat = {};
+  pts.forEach(function (x) {
+    var k = x.catFr || x.categorie;
+    parCat[x.categorie] = parCat[x.categorie] || { n: 0, fr: k };
+    parCat[x.categorie].n++;
+  });
+  barres('cats', Object.keys(parCat)
+    .map(function (k) { return [k, parCat[k].n, parCat[k].fr]; })
+    .sort(function (a, b) { return b[1] - a[1]; }));
   barres('ents', compter([].concat.apply([], pts.map(function (x) { return x.p.entites || []; }))).slice(0, 15), true);
 
-  var evs = echeances(jours);
-  var elEvs = document.getElementById('evs');
-  elEvs.innerHTML = evs.length
-    ? evs.map(function (e) {
-        return '<div class="ech" data-d="' + esc(e.date) + '" data-i="' + esc(e.intitule) + '">' +
-               '<div class="ech-d">' + esc(e.date) + '</div>' +
-               '<div class="ech-i">' + esc(e.intitule) + '</div>' +
-               '<div class="ech-m">' + esc(e.confiance) + (e.source ? ' · ' + esc(e.source) : '') + '</div></div>';
-      }).join('')
-    : '<div class="vide">Aucune échéance à venir</div>';
-
-  elEvs.querySelectorAll('.ech').forEach(function (el) {
-    el.addEventListener('click', function () {
-      ouvrirCalendrier(el.dataset.d, el.dataset.i);
-    });
-  });
+    rendreEcheances(echeances(jours));
 
   rendreTicker();
 }
 
+/* ─── Aperçu des échéances ────────────────────────────────────────── */
+
+var ECH_APERCU = 5;
+
+/** Nombre de jours entre aujourd'hui et une date AAAA-MM-JJ. */
+function joursAvant(date) {
+  var a = new Date();
+  a.setHours(12, 0, 0, 0);
+  var b = new Date(date + 'T12:00:00');
+  return Math.round((b - a) / 86400000);
+}
+
+function horizon(n) {
+  if (n <= 7) return t('Cette semaine');
+  if (n <= 31) return t('Ce mois-ci');
+  if (n <= 92) return t('Dans trois mois');
+  return t('Plus tard');
+}
+
+/* Une date seule ne dit pas si c'est imminent : on écrit le délai. */
+function delai(n) {
+  if (n <= 0) return fr_en("aujourd'hui", 'today');
+  if (n === 1) return fr_en('demain', 'tomorrow');
+  if (n < 7) return fr_en('dans ' + n + ' jours', 'in ' + n + ' days');
+  if (n < 14) return fr_en('dans une semaine', 'in a week');
+  if (n < 31) {
+    var s = Math.round(n / 7);
+    return fr_en('dans ' + s + ' semaines', 'in ' + s + ' weeks');
+  }
+  if (n < 60) return fr_en('dans un mois', 'in a month');
+  var m = Math.round(n / 30);
+  return fr_en('dans ' + m + ' mois', 'in ' + m + ' months');
+}
+
+/**
+ * Le rail ne montre que les prochaines échéances, regroupées par horizon.
+ * Le détail complet reste dans le calendrier, ouvert par le pied du bloc.
+ */
+function rendreEcheances(evs) {
+  var el = document.getElementById('evs');
+  var nb = document.getElementById('evsNb');
+
+    if (nb) nb.textContent = evs.length
+    ? evs.length + fr_en(' à venir', ' upcoming') : t('À venir');
+
+  if (!evs.length) {
+    el.innerHTML = '<div class="vide">' + t('Aucune échéance à venir') + '</div>';
+    return;
+  }
+
+  // Combien tombent dans chaque horizon, y compris hors aperçu.
+  var totaux = {};
+  evs.forEach(function (e) {
+    var h = horizon(joursAvant(e.date));
+    totaux[h] = (totaux[h] || 0) + 1;
+  });
+
+  var visibles = evs.slice(0, ECH_APERCU);
+  var groupe = '';
+  var h = '';
+
+  visibles.forEach(function (e) {
+    var n = joursAvant(e.date);
+    var g = horizon(n);
+
+    if (g !== groupe) {
+      groupe = g;
+      h += '<div class="ech-g"><span>' + esc(g) + '</span>' +
+           '<span>' + totaux[g] + '</span></div>';
+    }
+
+    h += '<div class="ech" data-d="' + esc(e.date) + '" data-i="' + esc(e.intitule) + '">' +
+      '<div class="ech-d">' + esc(e.date) +
+      ' <span class="ech-r' + (n <= 7 ? ' chaud' : '') + '">· ' + esc(delai(n)) + '</span></div>' +
+      '<div class="ech-i">' + esc(e.intitule) + '</div>' +
+      '<div class="ech-m">' + esc(e.confiance) +
+      (e.source ? ' · ' + esc(e.source) : '') + '</div></div>';
+  });
+
+  var reste = evs.length - visibles.length;
+  h += '<button class="ech-plus" id="echPlus">' +
+        (reste > 0
+      ? fr_en('Voir les <b>' + evs.length + '</b> échéances →',
+              'See all <b>' + evs.length + '</b> deadlines →')
+      : t('Ouvrir le calendrier →')) + '</button>';
+
+  el.innerHTML = h;
+
+  el.querySelectorAll('.ech').forEach(function (x) {
+    x.addEventListener('click', function () {
+      ouvrirCalendrier(x.dataset.d, x.dataset.i);
+    });
+  });
+
+  document.getElementById('echPlus').addEventListener('click', function () {
+    ouvrirCalendrier(null, null);
+  });
+}
+
 function stat(v, l) {
   return '<div class="stat"><div class="v">' + v + '</div><div class="l">' + l + '</div></div>';
+}
+
+/* Le nom traduit quand il existe, le français sinon : une archive
+   d'avant cette version reste lisible. */
+function nomTheme(th) {
+  return (LANGUE === 'en' && th.nom_en) ? th.nom_en : th.nom;
 }
 
 function rendreBrief() {
@@ -1601,13 +2026,14 @@ function rendreBrief() {
 
   if (!j) {
     intro.innerHTML = '';
-    el.innerHTML = '<div class="vide">Aucun brief pour cette date</div>';
+        el.innerHTML = '<div class="vide">' + t('Aucun brief pour cette date') + '</div>';
     construireSommaire();
     return;
   }
 
   document.getElementById('hintBrief').textContent =
-    (j.newsletters || []).length + ' newsletters · ' + nbPoints(j) + ' infos';
+        (j.newsletters || []).length + ' newsletters · ' + nbPoints(j) +
+    fr_en(' infos', ' items');
 
   var imgs = {}, hero = null;
   ((j.analyse && j.analyse.images) || []).forEach(function (im, k) {
@@ -1616,35 +2042,31 @@ function rendreBrief() {
     imgs[im.theme] = im;
   });
 
-  // L'ouverture — image et accroche — reste dans le cadre.
-  var tete = '';
-  if (hero) {
-    tete += '<div class="hero"><img src="' + esc(hero.url) + '" alt="' + esc(hero.titre_wiki) +
-            '" loading="lazy"><div class="legende">' + esc(hero.titre_wiki) +
-            (hero.credit ? ' — ' + esc(hero.credit) : '') + '</div></div>';
-  }
+    // L'ouverture — image et accroche — reste dans le cadre.
+  var tete = blocHero(hero);
   tete += j.accroche ? '<div class="accroche">' + esc(j.accroche) + '</div>' : '';
   intro.innerHTML = tete;
+  initHero();
 
   var h = '';
   var vide = true;
 
-  (j.themes || []).forEach(function (t) {
-    if (cat && t.categorie !== cat) return;
-    var pts = (t.points || []).filter(function (p) {
+    (j.themes || []).forEach(function (th) {
+    if (cat && th.categorie !== cat) return;
+    var pts = (th.points || []).filter(function (p) {
       return imp === 5 ? p.importance === 5 : (p.importance || 0) >= imp;
     });
     if (!pts.length) return;
     vide = false;
 
-    var vig = imgs[t.nom];
+    var vig = imgs[th.nom];
     h += '<div class="theme"><div class="theme-tete">' +
          (vig ? '<div class="theme-vig" title="' + esc(vig.titre_wiki) +
                 (vig.credit ? ' — ' + esc(vig.credit) : '') + '">' +
                 '<img src="' + esc(vig.url) + '" alt="' + esc(vig.titre_wiki) +
                 '" loading="lazy"></div>' : '') +
-         '<div><div class="theme-cat">' + esc(t.categorie || '—') + '</div>' +
-         '<div class="theme-nom">' + esc(t.nom) + '</div></div></div>';
+         '<div><div class="theme-cat">' + esc(th.categorie ? t(th.categorie) : '—') + '</div>' +
+         '<div class="theme-nom">' + esc(nomTheme(th)) + '</div></div></div>';
     pts.forEach(function (p) {
       var b = baliserPoint(p);
       var fav = estFav(d, p.titre);
@@ -1653,7 +2075,7 @@ function rendreBrief() {
            (p.importance ? '<span class="imp' + (p.importance >= 4 ? ' haute' : '') + '">' +
             p.importance + '</span>' : '') + '</span>' +
            '<button class="mp' + (fav ? ' on' : '') + '" data-t="' + esc(p.titre) +
-           '" title="' + (fav ? 'Retirer des favoris' : 'Mettre de côté') + '">' +
+           '" title="' + t(fav ? 'Retirer des favoris' : 'Mettre de côté') + '">' +
            iconeMp(fav) + '</button></div>' +
            '<div class="point-d">' + b.detail + '</div><div class="etiq">' +
            (p.entites || []).map(etiqEntite).join('') +
@@ -1665,7 +2087,8 @@ function rendreBrief() {
     h += '</div>';
   });
 
-  el.innerHTML = vide ? '<div class="vide">Aucun élément avec ces filtres</div>' : h;
+    el.innerHTML = vide
+    ? '<div class="vide">' + t('Aucun élément avec ces filtres') + '</div>' : h;
 
   // Une image trop carrée ou trop haute est presque toujours un logo : 
   // la rogner en 21/9 la détruit. On la contient à la place.
@@ -1700,7 +2123,8 @@ function rendreAnalyse(j) {
   if (liens.length) {
     document.getElementById('liens').innerHTML = liens.map(function (l) {
       return '<div class="lien ' + esc(l.nature) + '">' +
-        '<div class="lien-n">' + esc(NATURES[l.nature] || l.nature) + ' · force ' + esc(l.force) + '</div>' +
+                '<div class="lien-n">' + esc(lab(NATURES, l.nature)) +
+        fr_en(' · force ', ' · strength ') + esc(l.force) + '</div>' +
         '<div class="lien-e">' + esc(l.explication) + '</div>' +
         (l.titres || []).map(function (t) {
           return '<div class="lien-p" data-t="' + esc(t.titre) + '">' + esc(t.titre) + '</div>';
@@ -1731,14 +2155,16 @@ function rendreContre(angles, vd, fenetre) {
   });
 
   if (VUE_CONTRE === 'verdicts') {
-    if (!vd.length) { el.innerHTML = '<div class="vide">Aucun verdict</div>'; return; }
+        if (!vd.length) {
+      el.innerHTML = '<div class="vide">' + t('Aucun verdict') + '</div>'; return;
+    }
     el.innerHTML =
-      '<div class="vd-h vd-d" style="margin-bottom:12px">Objections du ' +
-      esc(fenetre) + '</div>' +
+      '<div class="vd-h vd-d" style="margin-bottom:12px">' +
+      fr_en('Objections du ', 'Objections from ') + esc(fenetre) + '</div>' +
       vd.map(function (v) {
         return '<div class="vd ' + esc(v.verdict) + '">' +
           '<div class="vd-h"><span class="vd-d">' + esc(v.date) + '</span>' +
-          '<span class="vd-v">' + esc(VERDICTS[v.verdict] || v.verdict) + '</span></div>' +
+                    '<span class="vd-v">' + esc(lab(VERDICTS, v.verdict)) + '</span></div>' +
           '<div class="vd-c">' + esc(v.cible) + '</div>' +
           '<div class="vd-j">' + esc(v.justification) + '</div></div>';
       }).join('');
@@ -1750,7 +2176,7 @@ function rendreContre(angles, vd, fenetre) {
         return '<div class="obj"><div class="obj-c">' + esc(o.cible) + '</div>' +
                '<div class="obj-a">' + esc(o.argument) + '</div></div>';
       }).join('')
-    : '<div class="vide">Aucune objection ce jour</div>';
+    : '<div class="vide">' + t('Aucune objection ce jour') + '</div>';
 }
 
 function chargerFils() {
@@ -1765,29 +2191,116 @@ function chargerFils() {
     .chargerSujets(PERIODE >= 9999 ? 0 : PERIODE, CODE);
 }
 
+var FILS = [];
+
 function rendreFils(sujets) {
   var bloc = document.getElementById('blocFils');
-  if (!sujets.length) { bloc.style.display = 'none'; return; }
+  FILS = sujets || [];
+  if (!FILS.length) { bloc.style.display = 'none'; return; }
 
-  document.getElementById('fils').innerHTML = sujets.map(function (s) {
-    var chrono = s.mentions.map(function (m) {
-      return '<div class="fil-e"><div class="fil-d">' + esc(m.date) + '</div>' +
-             '<div class="fil-t">' + esc(m.titre) + '</div></div>';
-    }).join('');
-
-    return '<div class="fil' + (s.statut === 'dormant' ? ' dorm' : '') + '">' +
+  document.getElementById('fils').innerHTML = FILS.map(function (s, i) {
+    return '<div class="fil' + (s.statut === 'dormant' ? ' dorm' : '') +
+      '" data-i="' + i + '">' +
       '<div class="fil-h"><span class="fil-nom">' + esc(s.libelle) + '</span>' +
       '<span class="fil-nb">' + s.nb + '</span></div>' +
       '<div class="fil-m">' + esc(s.debut) + ' → ' + esc(s.derniere) +
-      (s.statut === 'dormant' ? ' · dormant' : '') + '</div>' +
-      '<div class="fil-c">' + chrono + '</div></div>';
+      (s.statut === 'dormant' ? ' · dormant' : '') + '</div></div>';
   }).join('');
 
   document.getElementById('fils').querySelectorAll('.fil').forEach(function (f) {
-    f.addEventListener('click', function () { f.classList.toggle('ouv'); });
+    f.addEventListener('click', function () { ouvrirFil(Number(f.dataset.i)); });
   });
 
   bloc.style.display = 'block';
+}
+
+/* ─── Fenêtre d'un fil suivi ──────────────────────────────────────── */
+
+/* Nombre de jours entre deux dates AAAA-MM-JJ, bornes comprises. */
+function etendueJours(a, b) {
+  var d1 = new Date(a + 'T12:00:00'), d2 = new Date(b + 'T12:00:00');
+  return Math.max(1, Math.round((d2 - d1) / 86400000) + 1);
+}
+
+function libelleMois(cle) {
+  var p = String(cle).split('-');
+  return moisNom(Number(p[1]) - 1) + ' ' + p[0];
+}
+
+function ouvrirFil(i) {
+  var s = FILS[i];
+  if (!s) return;
+
+  document.getElementById('filT').textContent = s.libelle;
+
+  var jours = etendueJours(s.debut, s.derniere);
+  var cadence = (s.nb / (jours / 7)).toFixed(1);
+  var depuis = joursAvant(s.derniere);
+
+    document.getElementById('filS').innerHTML =
+    caseFil(s.nb, t('mentions')) +
+    caseFil(jours + fr_en(' j', ' d'), t('étendue')) +
+    caseFil(cadence, t('par semaine')) +
+    caseFil(
+      s.statut === 'dormant' ? t('Dormant')
+        : (-depuis <= 1 ? t('Actif') : -depuis + fr_en(' j', ' d')),
+      t(s.statut === 'dormant' ? 'statut' : 'dernière mention'),
+      s.statut === 'dormant');
+
+  // Les mentions arrivent du serveur en ordre chronologique.
+  var groupe = '', h = '';
+  var parMois = {};
+  s.mentions.forEach(function (m) {
+    var c = cleMois(m.date);
+    parMois[c] = (parMois[c] || 0) + 1;
+  });
+
+  s.mentions.forEach(function (m, k) {
+    var c = cleMois(m.date);
+    if (c !== groupe) {
+      groupe = c;
+      h += '<div class="frise-m">' + esc(libelleMois(c)) +
+           '<span>' + parMois[c] + '</span></div>';
+    }
+    var bout = (k === 0 || k === s.mentions.length - 1) ? ' bout' : '';
+    h += '<div class="frise-e' + bout + '" data-d="' + esc(m.date) + '">' +
+      '<div class="frise-d">' + esc(m.date) + '</div>' +
+      '<div class="frise-t">' + esc(m.titre) + '</div>' +
+      (k === 0 ? '<div class="frise-g">' + t('Première mention') + '</div>' : '') +
+      (k === s.mentions.length - 1 && s.mentions.length > 1
+        ? '<div class="frise-g">' + t('Dernière mention') + '</div>' : '') +
+      '</div>';
+  });
+
+  var frise = document.getElementById('filFrise');
+  frise.innerHTML = h;
+  frise.querySelectorAll('.frise-e').forEach(function (el) {
+    el.addEventListener('click', function () {
+      fermerFil();
+      allerA(el.dataset.d);
+    });
+  });
+
+  document.getElementById('filF').classList.add('on');
+}
+
+function caseFil(v, l, terne) {
+  return '<div class="filw-si"><div class="filw-sv' + (terne ? ' dorm' : '') + '">' +
+    esc(v) + '</div><div class="filw-sl">' + esc(l) + '</div></div>';
+}
+
+function fermerFil() {
+  document.getElementById('filF').classList.remove('on');
+}
+
+function initFil() {
+  document.getElementById('filX').addEventListener('click', fermerFil);
+  document.getElementById('filF').addEventListener('click', function (ev) {
+    if (ev.target.id === 'filF') fermerFil();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') fermerFil();
+  });
 }
 
 /* ─── Lecture vocale (API navigateur, sans clé) ───────────────────── */
@@ -1807,7 +2320,7 @@ function texteAEcouter() {
   (j.themes || []).forEach(function (t) {
     var pts = (t.points || []).filter(function (p) { return (p.importance || 0) >= 4; });
     if (!pts.length) return;
-    bouts.push(t.nom + '.');
+    bouts.push(nomTheme(t) + '.');
     pts.forEach(function (p) {
       bouts.push(p.titre + '. ' + p.detail);
     });
@@ -1826,8 +2339,9 @@ function texteAEcouter() {
   return bouts;
 }
 
-function voixFr() {
-  var v = SYNTH.getVoices().filter(function (x) { return /^fr/i.test(x.lang); });
+function voixLecture() {
+  var motif = LANGUE === 'en' ? /^en/i : /^fr/i;
+  var v = SYNTH.getVoices().filter(function (x) { return motif.test(x.lang); });
   // Les voix installées sur le système sonnent mieux que celles du réseau.
   var locale = v.filter(function (x) { return x.localService; });
   return (locale[0] || v[0] || null);
@@ -1837,7 +2351,7 @@ function stopperLecture() {
   if (SYNTH) SYNTH.cancel();
   EN_LECTURE = false;
   var b = document.getElementById('btnSon');
-  b.textContent = '▶ Écouter';
+    b.textContent = t('▶ Écouter');
   b.classList.remove('actif');
 }
 
@@ -1846,12 +2360,12 @@ function lancerLecture() {
   if (!bouts.length) return;
 
   SYNTH.cancel();
-  var voix = voixFr();
+    var voix = voixLecture();
   var vitesse = parseFloat(document.getElementById('vitesse').value) || 1;
 
   bouts.forEach(function (t, i) {
     var u = new SpeechSynthesisUtterance(t);
-    u.lang = 'fr-FR';
+        u.lang = LANGUE === 'en' ? 'en-US' : 'fr-FR';
     u.rate = vitesse;
     if (voix) u.voice = voix;
     if (i === bouts.length - 1) u.onend = stopperLecture;
@@ -1860,7 +2374,7 @@ function lancerLecture() {
 
   EN_LECTURE = true;
   var b = document.getElementById('btnSon');
-  b.textContent = '■ Arrêter';
+    b.textContent = t('■ Arrêter');
   b.classList.add('actif');
 }
 
@@ -2030,6 +2544,50 @@ function ecrireBandeau(lien) {
   if (!lien) { n.textContent = ''; x.textContent = ''; return; }
   n.textContent = lien.querySelector('.som-n').textContent;
   x.textContent = lien.title;
+}
+
+/* ─── Recentrage quand le rail s'épuise ──────────────────────────── */
+
+/* Deux seuils différents à l'aller et au retour : sans cet écart,
+   s'arrêter pile sur la limite ferait clignoter la mise en page. */
+var SEUIL_ENTREE = 100, SEUIL_SORTIE = 160;
+
+/** Le dernier bloc du rail réellement affiché, sommaire exclu. */
+function dernierBlocRail() {
+  var rail = document.querySelector('.cols > div:last-child');
+  if (!rail) return null;
+
+  var blocs = rail.querySelectorAll('.bloc');
+  for (var i = blocs.length - 1; i >= 0; i--) {
+    if (blocs[i].id === 'blocSom') continue;
+    if (blocs[i].style.display === 'none') continue;
+    return blocs[i];
+  }
+  return null;
+}
+
+function majRecentrage() {
+  var cols = document.querySelector('.cols');
+  if (!cols) return;
+
+  // Sur une colonne unique, le rail passe sous le brief : rien à recentrer.
+  if (window.innerWidth <= 900) { cols.classList.remove('seul'); return; }
+
+  var dernier = dernierBlocRail();
+  var som = document.getElementById('blocSom');
+  if (!dernier || !som || som.style.display === 'none') {
+    cols.classList.remove('seul');
+    return;
+  }
+
+  var bas = dernier.getBoundingClientRect().bottom;
+  var actif = cols.classList.contains('seul');
+
+  if (!actif && bas < SEUIL_ENTREE) {
+    cols.classList.add('seul');
+  } else if (actif && bas > SEUIL_SORTIE) {
+    cols.classList.remove('seul');
+  }
 }
 
 /* ─── Wordmark animé du pied ──────────────────────────────────────── */
@@ -2237,27 +2795,27 @@ function rendreLecture(l) {
   var couv = l.couverture
     ? '<img class="lect-couv" src="' + esc(l.couverture) + '" alt="' +
       esc(l.titre) + '" loading="lazy">'
-    : '<div class="lect-couv-v">Couverture<br>non trouvée</div>';
+        : '<div class="lect-couv-v">' + t('Couverture<br>non trouvée') + '</div>';
 
   var g = '<div class="lect-corps"><div class="lect-g">' +
     '<div>' + couv + '</div>' +
-    '<div><div class="lect-s">Le livre</div>' +
+    '<div><div class="lect-s">' + t('Le livre') + '</div>' +
     '<div class="lect-r">' + esc(l.resume) + '</div>';
 
   if ((l.points || []).length) {
-    g += '<div class="lect-s" style="margin-top:20px">Ce qu\'il avance</div>' +
+        g += '<div class="lect-s" style="margin-top:20px">' + t("Ce qu'il avance") + '</div>' +
       l.points.map(function (p) {
         return '<div class="lect-p">' + esc(p) + '</div>';
       }).join('');
   }
 
-  g += '</div><div><div class="lect-s">Points de liaison</div>' +
+    g += '</div><div><div class="lect-s">' + t('Points de liaison') + '</div>' +
     ((l.echo || []).length
       ? l.echo.map(function (e) {
           return '<div class="lect-e"><div class="lect-ei">' + esc(e.info) + '</div>' +
                  '<div class="lect-el">' + esc(e.lecture) + '</div></div>';
         }).join('')
-      : '<div class="vide">Aucun point de liaison</div>') +
+      : '<div class="vide">' + t('Aucun point de liaison') + '</div>') +
     '</div></div></div>';
 
   document.getElementById('lectC').innerHTML = g;
@@ -2291,6 +2849,55 @@ function initLecture() {
     // Le libellé renvoie vers l'aide, il ne déplie pas l'encart.
     if (ev.target.dataset && ev.target.dataset.aide) return;
     basculerLecture();
+  });
+}
+
+/* ─── Fiche « à savoir » de l'image de tête ───────────────────────── */
+
+/* Construit la tête d'article. La bande rouge n'apparaît que si Commons
+   a fourni de quoi remplir la fiche : les archives d'avant cette version
+   n'ont que l'URL et le crédit, la bande y reste donc absente. */
+function blocHero(h) {
+  if (!h || !h.url) return '';
+
+  var corps = '';
+  if (h.description) corps += '<p class="hero-d">' + esc(h.description) + '</p>';
+
+  var meta = [];
+    if (h.credit) meta.push(fr_en('Crédit : ', 'Credit: ') + esc(h.credit));
+  if (h.date_origine) meta.push(fr_en('Date : ', 'Date: ') + esc(h.date_origine));
+  if (meta.length) corps += '<div class="hero-m">' + meta.join(' · ') + '</div>';
+
+  if (h.lien) {
+    corps += '<a class="hero-l" href="' + esc(h.lien) + '" target="_blank" ' +
+                          'rel="noopener">' + t('Notice complète sur Wikimedia Commons →') + '</a>';
+  }
+
+  var fiche = corps
+    ? '<div class="hero-f"><div class="hero-fc">' +
+      '<div class="hero-ft">' + esc(h.titre_wiki) + '</div>' + corps +
+      '</div></div>'
+    : '';
+
+  return '<div class="hero" id="hero">' +
+    '<div class="hero-i">' +
+      (fiche ? '<button class="hero-b" id="heroB" ' +
+               'title="' + t('Ce que montre cette image') + '">' +
+               t('À savoir') + '</button>' : '') +
+      '<img src="' + esc(h.url) + '" alt="' + esc(h.titre_wiki) + '" loading="lazy">' +
+    '</div>' + fiche +
+    '<div class="legende">' + esc(h.titre_wiki) +
+    (h.credit ? ' — ' + esc(h.credit) : '') + '</div></div>';
+}
+
+function initHero() {
+  var b = document.getElementById('heroB');
+  if (!b) return;
+  b.addEventListener('click', function () {
+    var h = document.getElementById('hero');
+    h.classList.toggle('ouv');
+    b.classList.toggle('on', h.classList.contains('ouv'));
+    majProgression();
   });
 }
 
@@ -2386,11 +2993,11 @@ function ouvrirContexte(el) {
   CTX_ACTIVE = nom;
 
   if (typeof google === 'undefined' || !google.script || !google.script.run) {
-    afficherEncart(nom, '<p class="ent-etat">Contexte indisponible hors ligne.</p>');
+    afficherEncart(nom, '<p class="ent-etat">' + t('Contexte indisponible hors ligne.') + '</p>');
     return;
   }
 
-  afficherEncart(nom, '<p class="ent-etat">Recherche en cours</p>');
+   afficherEncart(nom, '<p class="ent-etat">' + t('Recherche en cours') + '</p>');
 
   var bloc = el.closest('.point');
   var phrase = bloc ? bloc.textContent.replace(/\s+/g, ' ').slice(0, 400) : '';
@@ -2402,15 +3009,18 @@ function ouvrirContexte(el) {
       try { d = JSON.parse(brut); } catch (e) {}
 
       if (!d) {
-        afficherEncart(nom, '<p class="ent-etat">Réponse illisible.</p>'); return;
+        afficherEncart(nom, '<p class="ent-etat">' + t('Réponse illisible.') + '</p>'); return;
       }
       if (d.erreur === 'plafond') {
-        afficherEncart(nom, '<p class="ent-etat">Plafond de fiches atteint pour ' +
-          'aujourd\'hui. Le quota restant est réservé au brief de demain matin.</p>');
+        afficherEncart(nom, '<p class="ent-etat">' + fr_en(
+          "Plafond de fiches atteint pour aujourd'hui. Le quota restant est " +
+          'réservé au brief de demain matin.',
+          "Daily card limit reached. The remaining quota is reserved for " +
+          "tomorrow morning's brief.") + '</p>');
         return;
       }
       if (d.erreur) {
-        afficherEncart(nom, '<p class="ent-etat">Contexte indisponible.</p>'); return;
+         afficherEncart(nom, '<p class="ent-etat">' + t('Contexte indisponible.') + '</p>'); return;
       }
 
       var h = '<p>' + esc(d.definition) + '</p>';
@@ -2420,7 +3030,7 @@ function ouvrirContexte(el) {
     })
     .withFailureHandler(function () {
       if (CTX_ACTIVE !== nom) return;
-      afficherEncart(nom, '<p class="ent-etat">Erreur de connexion.</p>');
+      afficherEncart(nom, '<p class="ent-etat">' + t('Erreur de connexion.') + '</p>');
     })
     .contexteEntite(CODE, nom, phrase);
 }
@@ -2441,8 +3051,12 @@ function initContexte() {
 
 /* ─── Calendrier des échéances ────────────────────────────────────── */
 
-var MOIS = ['Janv','Févr','Mars','Avr','Mai','Juin',
-            'Juil','Août','Sept','Oct','Nov','Déc'];
+var MOIS_FR = ['Janv','Févr','Mars','Avr','Mai','Juin',
+               'Juil','Août','Sept','Oct','Nov','Déc'];
+var MOIS_EN = ['Jan','Feb','Mar','Apr','May','Jun',
+               'Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function moisNom(i) { return (LANGUE === 'en' ? MOIS_EN : MOIS_FR)[i] || ''; }
 var CAL_VISE = null;   // clé AAAA-MM à cercler à l'ouverture
 
 function cleMois(d) { return String(d).slice(0, 7); }
@@ -2454,7 +3068,7 @@ function moisGlissants() {
   for (var i = 0; i < 18; i++) {
     out.push({
       cle: d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2),
-      mois: MOIS[d.getMonth()],
+            mois: moisNom(d.getMonth()),
       annee: d.getFullYear()
     });
     d.setMonth(d.getMonth() + 1);
@@ -2505,8 +3119,8 @@ function rendreCalendrier() {
   } else {
     var premier = mois.filter(function (m) { return (parMois[m.cle] || []).length; })[0];
     if (premier) detailMois(premier.cle, parMois[premier.cle], null);
-    else document.getElementById('calD').innerHTML =
-      '<div class="vide">Aucune échéance sur les 18 prochains mois</div>';
+        else document.getElementById('calD').innerHTML =
+      '<div class="vide">' + t('Aucune échéance sur les 18 prochains mois') + '</div>';
   }
 }
 
@@ -2515,8 +3129,9 @@ function detailMois(cle, liste, viser) {
   var m = moisGlissants().filter(function (x) { return x.cle === cle; })[0];
   var titre = m ? m.mois + ' ' + m.annee : cle;
 
+    var s = liste.length > 1 ? 's' : '';
   d.innerHTML = '<div class="cal-dt">' + esc(titre) + ' · ' +
-    liste.length + ' échéance' + (liste.length > 1 ? 's' : '') + '</div>' +
+    liste.length + fr_en(' échéance' + s, ' deadline' + s) + '</div>' +
     liste.map(function (e) {
       return '<div class="cal-e' + (viser === e.intitule ? ' vise' : '') + '">' +
         '<div class="cal-ed">' + esc(e.date) + '</div>' +
@@ -2627,10 +3242,11 @@ function lancerRecherche() {
     });
   });
 
-  nb.textContent = trouves.length + ' résultat' + (trouves.length > 1 ? 's' : '');
+    var sr = trouves.length > 1 ? 's' : '';
+  nb.textContent = trouves.length + fr_en(' résultat' + sr, ' result' + sr);
 
   if (!trouves.length) {
-    res.innerHTML = '<div class="vide">Aucune information ne correspond</div>';
+    res.innerHTML = '<div class="vide">' + t('Aucune information ne correspond') + '</div>';
     return;
   }
 
@@ -2645,8 +3261,9 @@ function lancerRecherche() {
       '<div class="rech-t">' + surligner(x.p.titre, termes) + '</div>' +
       '<div class="rech-d">' + surligner(x.p.detail, termes) + '</div></div>';
   }).join('') +
-  (trouves.length > 60
-    ? '<div class="vide">' + (trouves.length - 60) + ' autres résultats — affine la recherche</div>'
+    (trouves.length > 60
+    ? '<div class="vide">' + fr_en((trouves.length - 60) + ' autres résultats — affine la recherche',
+        (trouves.length - 60) + ' more results — narrow your search') + '</div>'
     : '');
 
   res.querySelectorAll('.rech-e').forEach(function (el) {
@@ -2723,9 +3340,10 @@ function majDatesNonLues() {
     sel.options[i].textContent = d + (LUS[d] ? '' : '  •');
   }
 
-  lbl.innerHTML = neufs.length
-    ? '<span class="neuf"></span>' + neufs.length + ' non lu' + (neufs.length > 1 ? 's' : '')
-    : 'tout lu';
+    lbl.innerHTML = neufs.length
+    ? '<span class="neuf"></span>' + neufs.length +
+      fr_en(' non lu' + (neufs.length > 1 ? 's' : ''), ' unread')
+    : t('tout lu');
 }
 
 /* ─── Convergences : sauter à l'information citée ─────────────────── */
@@ -2827,7 +3445,7 @@ function majEtoiles() {
     var on = estFav(d, el.dataset.t);
     el.classList.toggle('on', on);
     el.innerHTML = iconeMp(on);
-    el.title = on ? 'Retirer des favoris' : 'Mettre de côté';
+        el.title = t(on ? 'Retirer des favoris' : 'Mettre de côté');
   });
 }
 
@@ -2835,8 +3453,8 @@ function rendreFavs() {
   var r = document.getElementById('favR');
 
   if (!FAVS.length) {
-    r.innerHTML = '<div class="fav-vide">Aucun favori pour l\'instant.<br>' +
-      'Le marque-page à droite de chaque titre met une information de côté.</div>';
+        r.innerHTML = '<div class="fav-vide">' + t("Aucun favori pour l'instant.") + '<br>' +
+      t('Le marque-page à droite de chaque titre met une information de côté.') + '</div>';
     return;
   }
 
@@ -2845,7 +3463,8 @@ function rendreFavs() {
 
   if (FAV_TRI === 'cat') {
     liste.forEach(function (f) {
-      (groupes[f.cat || 'Non classé'] = groupes[f.cat || 'Non classé'] || []).push(f);
+            var g = f.cat || fr_en('Non classé', 'Unclassified');
+      (groupes[g] = groupes[g] || []).push(f);
     });
   } else if (FAV_TRI === 'date') {
     liste.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
@@ -2862,13 +3481,13 @@ function rendreFavs() {
     return (g ? '<div class="fav-g">' + esc(g) + ' · ' + groupes[g].length + '</div>' : '') +
       groupes[g].map(function (f) {
         return '<div class="fav-e" data-c="' + esc(f.cle) + '">' +
-          '<button class="fav-x" data-x="' + esc(f.cle) + '" title="Retirer">&times;</button>' +
+                    '<button class="fav-x" data-x="' + esc(f.cle) + '" title="' + t('Retirer') + '">&times;</button>' +
           '<div class="fav-m">' + esc(f.date) +
           (f.cat ? ' · ' + esc(f.cat) : '') +
           (f.imp ? ' · ' + f.imp : '') + '</div>' +
           '<div class="fav-t">' + esc(f.titre) + '</div>' +
           '<div class="fav-d">' + esc(f.detail) + '</div>' +
-          '<div class="fav-a" data-d="' + esc(f.date) + '">Ouvrir le brief du jour →</div>' +
+                    '<div class="fav-a" data-d="' + esc(f.date) + '">' + t('Ouvrir le brief du jour →') + '</div>' +
           '</div>';
       }).join('');
   }).join('') + '</div>';
@@ -2946,6 +3565,92 @@ function initFavoris() {
   majCompteurFavs();
 }
 
+/* ─── Navigation entre les journées ───────────────────────────────── */
+
+/* Les dates du menu vont de la plus récente (index 0) à la plus ancienne.
+   Reculer d'un jour, c'est donc avancer d'un index. */
+
+var NAV_TIMER = null;
+
+function navMajEncart() {
+  var sel = document.getElementById('selDate');
+  if (!sel || !sel.options.length) return;
+  document.getElementById('navJDate').textContent = sel.value;
+  document.getElementById('navJPrec').disabled = sel.selectedIndex >= sel.options.length - 1;
+  document.getElementById('navJSuiv').disabled = sel.selectedIndex <= 0;
+}
+
+function navAfficher(oui) {
+  var el = document.getElementById('navJ');
+  var sel = document.getElementById('selDate');
+  if (!el || !sel) return;
+  // Inutile s'il n'y a qu'une seule archive, ou avant l'ouverture de la porte.
+    var r = sel.getBoundingClientRect();
+  // Le sélecteur non rendu (page pas encore peinte) donne un cadre à zéro :
+  // dans ce cas on ne montre rien plutôt que de supposer qu'il est sorti.
+  var rendu = r.width > 0 || r.height > 0;
+  var utile = rendu && sel.options.length > 1 &&
+              document.getElementById('app').style.display !== 'none';
+  el.classList.toggle('on', !!(oui && utile));
+}
+
+/* L'encart suit la touche immédiatement ; le brief n'est rechargé
+   qu'après une pause, sinon dix jours parcourus = dix lectures Drive. */
+function navDeplacer(pas) {
+  var sel = document.getElementById('selDate');
+  if (!sel || !sel.options.length) return;
+
+  var i = sel.selectedIndex + pas;
+  if (i < 0 || i >= sel.options.length) return;
+
+  sel.selectedIndex = i;
+  navMajEncart();
+
+  clearTimeout(NAV_TIMER);
+  NAV_TIMER = setTimeout(function () {
+    if (EN_LECTURE) stopperLecture();
+    rendreBrief();
+  }, 250);
+}
+
+function initNavDates() {
+  var sel = document.getElementById('selDate');
+  if (!sel) return;
+
+  navMajEncart();
+
+  // L'encart n'apparaît que lorsque le menu des dates a quitté l'écran.
+  if ('IntersectionObserver' in window) {
+    var obs = new IntersectionObserver(function (e) {
+      navAfficher(!e[0].isIntersecting);
+    }, { threshold: 0, rootMargin: '-56px 0px 0px 0px' });
+    obs.observe(sel);
+  }
+
+  document.getElementById('navJPrec').addEventListener('click', function () {
+    navDeplacer(1);
+  });
+  document.getElementById('navJSuiv').addEventListener('click', function () {
+    navDeplacer(-1);
+  });
+
+  sel.addEventListener('change', navMajEncart);
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+    // Cmd+← revient en arrière dans le navigateur : on ne s'en mêle pas.
+    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+
+    var t = ev.target;
+    if (t && (/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable)) return;
+    if (document.getElementById('calF').classList.contains('on')) return;
+    if (document.getElementById('app').style.display === 'none') return;
+
+    ev.preventDefault();
+    navDeplacer(ev.key === 'ArrowLeft' ? 1 : -1);
+  });
+}
+
 /* ─── Mode sombre ─────────────────────────────────────────────────── */
 
 function appliquerMode(sombre) {
@@ -2967,20 +3672,343 @@ function initMode() {
   });
 }
 
+/* ─── Langue ──────────────────────────────────────────────────────── */
+
+var LANGUE = 'fr';
+
+/* Clé = le texte français exact tel qu'il apparaît dans la page.
+   Une clé absente renvoie le texte d'origine : rien ne casse jamais. */
+var DICO = {
+  // Barre d'outils
+  'Période': 'Period',
+  '7 jours': '7 days',
+  '30 jours': '30 days',
+  'Historique': 'All time',
+  '⌕ Chercher': '⌕ Search',
+  'Favoris': 'Bookmarks',
+  '? Repères': '? Guide',
+  '▶ Écouter': '▶ Listen',
+  '■ Arrêter': '■ Stop',
+
+  // Titres de blocs
+  'Le brief': 'The brief',
+  'Convergences': 'Convergences',
+  'Liens entre sujets distincts': 'Links across separate topics',
+  'Contre-brief': 'Counter-brief',
+  'Du jour': 'Today',
+  'Verdicts': 'Verdicts',
+  'Au sommaire': 'Contents',
+  'Volume': 'Volume',
+  'Infos / jour': 'Items / day',
+  'Catégories': 'Categories',
+  'Entités': 'Entities',
+  'Top 15': 'Top 15',
+  'Échéances': 'Deadlines',
+  'Ce qui avance': 'What is moving',
+  'Fils suivis': 'Tracked threads',
+  'Lecture du jour': 'Book of the day',
+
+  // Filtres
+  'Toutes catégories': 'All categories',
+  'Toutes importances': 'All importance levels',
+  'Importance ≥ 3': 'Importance ≥ 3',
+  'Importance ≥ 4': 'Importance ≥ 4',
+  'Importance = 5': 'Importance = 5',
+  'Chercher dans toutes les archives…': 'Search the full archive…',
+
+  // Favoris
+  'Mes favoris': 'My bookmarks',
+  'Par ajout': 'By date added',
+  'Par date': 'By brief date',
+  'Par catégorie': 'By category',
+
+  // Fenêtres
+  'Échéances à venir · 18 mois': 'Upcoming deadlines · 18 months',
+  'Fil suivi': 'Tracked thread',
+
+  // Porte d'entrée
+  'Accès réservé': 'Restricted access',
+  "Ce site est privé. Saisis le code d'accès pour consulter le brief.":
+    'This site is private. Enter the access code to read the brief.',
+  "Code d'accès": 'Access code',
+  'Entrer': 'Enter',
+
+  // Sections du panneau d'aide
+  'Les analyses': 'The analyses',
+  'Se repérer': 'Finding your way',
+
+    // Taxonomie — les données gardent le français, seul l'affichage bascule
+  'Intelligence artificielle': 'Artificial intelligence',
+  'Tech & produits': 'Tech & products',
+  'Startups & financement': 'Startups & funding',
+  'Économie & marchés': 'Economy & markets',
+  'Entreprises & stratégie': 'Companies & strategy',
+  'Politique & régulation': 'Policy & regulation',
+  'Énergie & climat': 'Energy & climate',
+  'Science & santé': 'Science & health',
+  'Médias & culture': 'Media & culture',
+  'Société': 'Society',
+  'Autre': 'Other',
+
+  // Messages produits par le rendu
+  'Aucune donnée': 'No data',
+  'Aucun brief pour cette date': 'No brief for this date',
+  'Aucun élément avec ces filtres': 'Nothing matches these filters',
+  'Aucune objection ce jour': 'No objections that day',
+  'Aucun verdict': 'No verdicts',
+  'Aucune échéance à venir': 'No upcoming deadlines',
+  'Aucune échéance sur les 18 prochains mois': 'No deadlines in the next 18 months',
+  'Aucune information ne correspond': 'Nothing matches',
+  'Aucun point de liaison': 'No connecting points',
+  'Aucune archive trouvée': 'No archive found',
+  'Chargement des archives': 'Loading the archive',
+  'Chargement': 'Loading',
+
+  // Étiquettes et actions
+  'À venir': 'Upcoming',
+  'Ouvrir le calendrier →': 'Open the calendar →',
+  'Ouvrir le brief du jour →': "Open that day's brief →",
+  'tout lu': 'all read',
+  'Retirer': 'Remove',
+  'Retirer des favoris': 'Remove bookmark',
+  'Mettre de côté': 'Bookmark',
+  'Non classé': 'Unclassified',
+  'Jour précédent (←)': 'Previous day (←)',
+  'Jour suivant (→)': 'Next day (→)',
+
+  // Horizons des échéances
+  'Cette semaine': 'This week',
+  'Ce mois-ci': 'This month',
+  'Dans trois mois': 'Within three months',
+  'Plus tard': 'Later',
+
+  // Fil suivi
+  'mentions': 'mentions',
+  'étendue': 'span',
+  'par semaine': 'per week',
+  'statut': 'status',
+  'dernière mention': 'last mention',
+  'Dormant': 'Dormant',
+  'Actif': 'Active',
+  'Première mention': 'First mention',
+  'Dernière mention': 'Last mention',
+
+  // Lecture du jour
+  'Le livre': 'The book',
+  "Ce qu'il avance": 'Its argument',
+  'Points de liaison': 'Connecting points',
+  'Couverture<br>non trouvée': 'Cover<br>not found',
+
+  // Image de tête
+  'À savoir': 'Backstory',
+  'Ce que montre cette image': 'What this image shows',
+  'Notice complète sur Wikimedia Commons →': 'Full record on Wikimedia Commons →',
+
+  // Fiches de contexte
+  'Contexte indisponible hors ligne.': 'Context unavailable offline.',
+  'Recherche en cours': 'Looking it up',
+  'Réponse illisible.': 'Unreadable response.',
+  'Contexte indisponible.': 'Context unavailable.',
+  'Erreur de connexion.': 'Connection error.',
+
+  // Porte d'entrée
+  'Vérification': 'Checking',
+  'Code incorrect.': 'Incorrect code.',
+
+  // Favoris
+  "Aucun favori pour l'instant.": 'No bookmarks yet.',
+  'Le marque-page à droite de chaque titre met une information de côté.':
+    'The bookmark icon beside each headline saves an item.'
+};
+function t(s) {
+  if (LANGUE !== 'en') return s;
+  var k = String(s == null ? '' : s).trim();
+  var v = DICO[k];
+  return v === undefined ? s : v;
+}
+
+/* Éléments dont le texte est écrit en dur dans la page. Les indicateurs
+   remplis par le rendu (#hintBrief, #somNb, #evsNb) sont écartés : leur
+   contenu vient des données, pas de la langue. */
+var STATIQUES = [
+  '.barre-lab', '.per', '#btnRech', '#btnAide', '#favLab',
+  '.bloc-h h2', '.bloc-h .hint:not(#hintBrief):not(#somNb):not(#evsNb)',
+  '.lang-t', '.lect-lab',
+  '.porte-t', '.porte-p', '.porte-f button',
+  '.fav-h h2', '.fav-tri .ong', '#ongContre .ong',
+  '.cal-h h2', '.filw-lab', '.aide-c h3'
+];
+
+/* Le français d'origine est mémorisé dans data-fr au premier passage :
+   la bascule fonctionne ensuite dans les deux sens sans rien perdre. */
+function traduireStatique() {
+  STATIQUES.forEach(function (sel) {
+    document.querySelectorAll(sel).forEach(function (el) {
+      if (!el.hasAttribute('data-fr')) {
+        el.setAttribute('data-fr', el.textContent.trim());
+      }
+      el.textContent = t(el.getAttribute('data-fr'));
+    });
+  });
+
+  // Les champs de saisie portent leur langue dans le texte d'invite.
+  var q = document.getElementById('rechQ');
+  if (q) q.placeholder = t('Chercher dans toutes les archives…');
+  var pc = document.getElementById('porteCode');
+  if (pc) pc.placeholder = t("Code d'accès");
+
+  // Menus : seules les entrées fixes sont traduites, les catégories
+  // viennent des données et restent telles quelles.
+    var sc = document.getElementById('selCat');
+  if (sc && sc.options.length) {
+    sc.options[0].textContent = t('Toutes catégories');
+    // Le libellé bascule, la valeur reste française : c'est elle qui filtre.
+    for (var ic = 1; ic < sc.options.length; ic++) {
+      sc.options[ic].textContent = t(sc.options[ic].value);
+    }
+  }
+
+  var si = document.getElementById('selImp');
+  if (si) {
+    ['Toutes importances', 'Importance ≥ 3', 'Importance ≥ 4', 'Importance = 5']
+      .forEach(function (texte, i) {
+        if (si.options[i]) si.options[i].textContent = t(texte);
+      });
+  }
+
+  // Infobulles de la navigation clavier.
+  var np = document.getElementById('navJPrec');
+  if (np) np.title = t('Jour précédent (←)');
+  var ns = document.getElementById('navJSuiv');
+  if (ns) ns.title = t('Jour suivant (→)');
+
+  var bs = document.getElementById('btnSon');
+  if (bs) bs.textContent = EN_LECTURE ? t('■ Arrêter') : t('▶ Écouter');
+}
+
+function appliquerLangue(lang) {
+  LANGUE = (lang === 'en') ? 'en' : 'fr';
+  document.documentElement.lang = LANGUE;
+
+  var b = document.getElementById('btnLang');
+  if (b) {
+    b.textContent = LANGUE === 'en' ? 'FR' : 'EN';
+    b.title = LANGUE === 'en' ? 'Revenir au français' : 'Read in English';
+    b.classList.toggle('on', LANGUE === 'en');
+  }
+
+  try { localStorage.setItem('bm_lang', LANGUE); } catch (e) {}
+
+  traduireStatique();
+  majEtat(ETAT_CLE);
+  rendreEntete();
+}
+
+function langueMemorisee() {
+  var pref = '';
+  try { pref = localStorage.getItem('bm_lang') || ''; } catch (e) {}
+  // Premier passage : un navigateur non francophone démarre en anglais.
+  if (!pref && navigator.language && !/^fr/i.test(navigator.language)) pref = 'en';
+  return pref === 'en' ? 'en' : 'fr';
+}
+
+/* Les données chargées sont gardées par langue : la seconde bascule
+   est instantanée, seule la première coûte un aller-retour. */
+var CACHE_LANG = {};
+
+function basculerLangue() {
+  var vers = (LANGUE === 'en') ? 'fr' : 'en';
+
+  if (EN_LECTURE) stopperLecture();   // la voix doit changer de langue
+
+  // Rien n'est encore chargé : la porte n'est pas franchie.
+  if (!JOURS.length) { appliquerLangue(vers); return; }
+
+  CACHE_LANG[LANGUE] = JOURS;
+
+  if (CACHE_LANG[vers]) {
+    appliquerLangue(vers);
+    JOURS = CACHE_LANG[vers];
+    redessinerTout();
+    return;
+  }
+
+  var b = document.getElementById('btnLang');
+  b.disabled = true;
+  b.textContent = '…';
+
+  google.script.run
+    .withSuccessHandler(function (txt) {
+      b.disabled = false;
+      var d = null;
+      try { d = JSON.parse(txt); } catch (e) {}
+
+      if (!d || !Array.isArray(d) || !d.length) {
+        appliquerLangue(LANGUE);   // remet le libellé du bouton
+        return;
+      }
+
+      CACHE_LANG[vers] = d;
+      appliquerLangue(vers);
+      JOURS = d;
+      redessinerTout();
+    })
+    .withFailureHandler(function () {
+      b.disabled = false;
+      appliquerLangue(LANGUE);
+    })
+    .apiCharger(CODE, vers);
+}
+
+/* Après un changement de jeu de données : tout ce qui dépend de JOURS. */
+function redessinerTout() {
+  var d = document.getElementById('selDate').value;
+
+  rendreEntete();
+  rendreStats();
+  rendreBrief();
+  rendreFils(FILS);
+  majDatesNonLues();
+
+  // Le brief est réécrit : les favoris doivent retrouver leur état.
+  majEtoiles();
+
+  // La date affichée ne bouge pas d'une langue à l'autre.
+  if (d) {
+    var sel = document.getElementById('selDate');
+    if (sel.value !== d) { sel.value = d; rendreBrief(); }
+  }
+}
+
+function initLangue() {
+  appliquerLangue(langueMemorisee());
+  document.getElementById('btnLang').addEventListener('click', basculerLangue);
+}
+
 /* ─── Démarrage ───────────────────────────────────────────────────── */
+
+/* Masthead et pied de page : retracés à chaque changement de langue. */
+function rendreEntete() {
+  if (!JOURS.length) return;
+
+  document.getElementById('meta').innerHTML =
+    JOURS[0].date + '<br>' + JOURS.length +
+    fr_en(' éditions depuis le ', ' editions since ') + JOURS[JOURS.length - 1].date;
+
+  document.getElementById('pied').textContent =
+    fr_en('Généré automatiquement · dernière édition ',
+          'Generated automatically · latest edition ') + JOURS[0].date;
+}
 
 function init(json) {
   JOURS = JSON.parse(json);
   var etat = document.getElementById('etat');
 
-  if (!JOURS.length) { etat.textContent = 'Aucune archive trouvée'; return; }
+  if (!JOURS.length) { majEtat('Aucune archive trouvée'); return; }
 
   etat.style.display = 'none';
   document.getElementById('app').style.display = 'block';
-  document.getElementById('meta').innerHTML =
-    JOURS[0].date + '<br>' + JOURS.length + ' éditions depuis le ' + JOURS[JOURS.length - 1].date;
-  document.getElementById('pied').textContent =
-    'Généré automatiquement · dernière édition ' + JOURS[0].date;
+  rendreEntete();
 
   chargerLus();
   chargerFavs();
@@ -3015,6 +4043,7 @@ function init(json) {
     });
   });
 
+  initLangue();
   rendreStats();
   rendreBrief();
   chargerFils();
@@ -3028,15 +4057,22 @@ function init(json) {
   initRecherche();
   majDatesNonLues();
   initFavoris();
+  initNavDates();
+  initFil();
 
-  window.addEventListener('scroll', function () {
+    window.addEventListener('scroll', function () {
     majProgression();
     majSommaire();
     majLanguette();
+    majRecentrage();
   }, { passive: true });
-  window.addEventListener('resize', majProgression);
+  window.addEventListener('resize', function () {
+    majProgression();
+    majRecentrage();
+  });
   majProgression();
-}
+  majRecentrage();
+  }
 
 /* ─── Porte d'entrée ──────────────────────────────────────────────── */
 
@@ -3053,7 +4089,7 @@ function afficherPorte(message) {
   document.getElementById('porteErr').textContent = message || '';
   var b = document.getElementById('porteBtn');
   b.disabled = false;
-  b.textContent = 'Entrer';
+    b.textContent = t('Entrer');
   document.getElementById('porteCode').focus();
 }
 
@@ -3062,7 +4098,7 @@ function tenterCode(code, silencieux) {
   if (!silencieux) {
     var b = document.getElementById('porteBtn');
     b.disabled = true;
-    b.textContent = 'Vérification';
+    b.textContent = t('Vérification');
   }
 
   google.script.run
@@ -3073,7 +4109,7 @@ function tenterCode(code, silencieux) {
       if (d && !Array.isArray(d) && d.erreur === 'code') {
         CODE = '';
         memoriserCode('');
-        afficherPorte(silencieux ? '' : 'Code incorrect.');
+        afficherPorte(silencieux ? '' : t('Code incorrect.'));
         return;
       }
 
@@ -3084,9 +4120,9 @@ function tenterCode(code, silencieux) {
     })
     .withFailureHandler(function (e) {
       if (silencieux) { afficherPorte(''); return; }
-      afficherPorte('Erreur de chargement : ' + e.message);
+      afficherPorte(fr_en('Erreur de chargement : ', 'Loading error: ') + e.message);
     })
-    .apiCharger(code);
+    .apiCharger(code, LANGUE);
 }
 
 function initPorte() {
@@ -3107,6 +4143,9 @@ function initPorte() {
 }
 
 /* Chargement réel côté Apps Script ; jeu d'essai hors ligne pour prévisualiser. */
+
+appliquerLangue(langueMemorisee());
+
 if (typeof google !== 'undefined' && google.script && google.script.run) {
   initPorte();
 } else {
