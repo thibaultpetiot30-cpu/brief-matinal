@@ -128,10 +128,12 @@ function essaiExtraction() {
 const MAX_REPRISES_SYNTHESE = 3;
 const DELAI_REPRISE_MIN = 20;
 
-// Programme une relance de synthetiserBrief() dans DELAI_REPRISE_MIN minutes.
-// Renvoie true si une reprise a été programmée (l'appelant doit alors sortir
-// sans envoyer le mail d'échec), false si les reprises sont épuisées.
-function reprogrammerSynthese_() {
+// Programme une relance de synthetiserBrief() dans delaiMin minutes (défaut
+// DELAI_REPRISE_MIN). Renvoie true si une reprise a été programmée
+// (l'appelant doit alors sortir sans envoyer le mail d'échec), false si les
+// reprises sont épuisées.
+function reprogrammerSynthese_(delaiMin) {
+  const delai = delaiMin || DELAI_REPRISE_MIN;
   const props = PropertiesService.getScriptProperties();
   const reprises = parseInt(props.getProperty('SYNTHESE_REPRISES') || '0', 10);
 
@@ -147,12 +149,12 @@ function reprogrammerSynthese_() {
 
   const declencheur = ScriptApp.newTrigger('synthetiserBrief')
     .timeBased()
-    .after(DELAI_REPRISE_MIN * 60 * 1000)
+    .after(delai * 60 * 1000)
     .create();
 
   props.setProperty('ID_TRIGGER_REPRISE', declencheur.getUniqueId());
   props.setProperty('SYNTHESE_REPRISES', String(reprises + 1));
-  Logger.log('Reprise différée programmée dans ' + DELAI_REPRISE_MIN +
+  Logger.log('Reprise différée programmée dans ' + delai +
              ' min (tentative ' + (reprises + 1) + '/' + MAX_REPRISES_SYNTHESE + ').');
   return true;
 }
