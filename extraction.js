@@ -14,6 +14,13 @@
  *
  * briefMatinal() reste intacte dans Code.js, sans déclencheur : secours
  * manuel en cas de souci sur cette chaîne.
+ *
+ * Reprise différée : si synthetiserBrief() revient les mains vides (Gemini
+ * en surcharge malgré les tentatives dans appelGemini), on ne perd pas le
+ * brief — un déclencheur ponctuel relance synthetiserBrief() 20 min plus
+ * tard, jusqu'à MAX_REPRISES_SYNTHESE fois. Le fichier d'extraits temporaire
+ * est déjà sur Drive à ce stade, donc chaque reprise repart directement de
+ * la synthèse sans re-solliciter Gmail ni re-extraire les newsletters.
  */
 
 // ============ EXTRACTION (7h50) ============
@@ -54,6 +61,10 @@ function extraireNewsletters() {
       }
 
       const m = mails[i];
+      // Budget du retour 503 plafonné au temps restant avant le garde-temps
+      // de 4 min 30 de cette boucle : un seul mail en surcharge ne doit pas
+      // pouvoir consommer, à lui seul, tout le temps des newsletters suivantes.
+      const budgetRestant = Math.max(15000, LIMITE_MS - (Date.now() - debut) - 10000);
       const r = appelGemini(
         'Newsletter reçue.\nSource : ' + m.nomSource +
         '\nSujet : ' + m.sujet + '\n\nContenu :\n' + m.contenu +
@@ -66,7 +77,9 @@ function extraireNewsletters() {
         'l\'annonce brute. ' +
         'Ignore uniquement les publicités, sponsors, appels à l\'action et auto-promotion. ' +
         'Si le mail n\'apporte aucune information, réponds exactement : AUCUNE.',
-        MODELE_EXTRACTION
+        MODELE_EXTRACTION,
+        null,
+        budgetRestant
       );
       traites++;
       if (r && r.indexOf('AUCUNE') !== 0) {
@@ -108,6 +121,62 @@ function ecrireExtraits_(dossier, nomFichier, contenuObjet) {
 
 function essaiExtraction() {
   extraireNewsletters();
+}
+
+
+// ============ REPRISE DIFFÉRÉE DE LA SYNTHÈSE ============
+const MAX_REPRISES_SYNTHESE = 3;
+const DELAI_REPRISE_MIN = 20;
+
+// Programme une relance de synthetiserBrief() dans DELAI_REPRISE_MIN minutes.
+// Renvoie true si une reprise a été programmée (l'appelant doit alors sortir
+// sans envoyer le mail d'échec), false si les reprises sont épuisées.
+function reprogrammerSynthese_() {
+  const props = PropertiesService.getScriptProperties();
+  const reprises = parseInt(props.getProperty('SYNTHESE_REPRISES') || '0', 10);
+
+  if (reprises >= MAX_REPRISES_SYNTHESE) {
+    Logger.log('Reprise différée : ' + reprises + ' tentatives déjà épuisées — abandon.');
+    return false;
+  }
+
+  // Le déclencheur précédent est retrouvé par son ID stocké uniquement,
+  // jamais en devinant d'après son type ou sa fonction : on ne doit jamais
+  // toucher au déclencheur horaire récurrent 8h-9h.
+  supprimerDeclencheurReprise_();
+
+  const declencheur = ScriptApp.newTrigger('synthetiserBrief')
+    .timeBased()
+    .after(DELAI_REPRISE_MIN * 60 * 1000)
+    .create();
+
+  props.setProperty('ID_TRIGGER_REPRISE', declencheur.getUniqueId());
+  props.setProperty('SYNTHESE_REPRISES', String(reprises + 1));
+  Logger.log('Reprise différée programmée dans ' + DELAI_REPRISE_MIN +
+             ' min (tentative ' + (reprises + 1) + '/' + MAX_REPRISES_SYNTHESE + ').');
+  return true;
+}
+
+// Supprime le déclencheur de reprise identifié par ID_TRIGGER_REPRISE, s'il
+// existe encore (un déclencheur ponctuel qui a déjà sonné a pu s'auto-supprimer).
+function supprimerDeclencheurReprise_() {
+  const props = PropertiesService.getScriptProperties();
+  const idPrecedent = props.getProperty('ID_TRIGGER_REPRISE');
+  if (!idPrecedent) return;
+
+  ScriptApp.getProjectTriggers().forEach(function (decl) {
+    if (decl.getUniqueId() === idPrecedent) {
+      ScriptApp.deleteTrigger(decl);
+    }
+  });
+  props.deleteProperty('ID_TRIGGER_REPRISE');
+}
+
+// À appeler sur TOUT chemin de sortie réussi de synthetiserBrief(), sinon
+// les reprises de demain partiraient avec le compteur d'aujourd'hui.
+function reinitialiserReprisesSynthese_() {
+  supprimerDeclencheurReprise_();
+  PropertiesService.getScriptProperties().deleteProperty('SYNTHESE_REPRISES');
 }
 
 
@@ -245,15 +314,20 @@ function synthetiserBrief() {
     );
 
     if (!brut || !brut.trim()) {
-      Logger.log('Synthèse vide — brief non envoyé.');
+      Logger.log('Synthèse vide.');
+      if (reprogrammerSynthese_()) return;
+
+      Logger.log('Reprises épuisées — brief non envoyé.');
       MailApp.sendEmail({
         to: DESTINATAIRE,
         subject: 'Brief matinal indisponible — ' +
                  Utilities.formatDate(new Date(), FUSEAU, 'dd/MM/yyyy'),
-        body: 'La synthèse Gemini a échoué ce matin. ' + extraits.length +
+        body: 'La synthèse Gemini a échoué ce matin malgré ' + MAX_REPRISES_SYNTHESE +
+              ' reprises différées de ' + DELAI_REPRISE_MIN + ' min. ' + extraits.length +
               ' extraits étaient pourtant prêts (' + traites + '/' + total + ' newsletters).\n\n' +
               'Ouvre les journaux d\'exécution pour voir le code d\'erreur.'
       });
+      reinitialiserReprisesSynthese_();
       return;
     }
 
@@ -291,6 +365,8 @@ function synthetiserBrief() {
 
     fichier.setTrashed(true);
     Logger.log('Fichier d\'extraits supprimé : ' + nomFichier);
+
+    reinitialiserReprisesSynthese_();
 
   } catch (e) {
     Logger.log('ERREUR synthetiserBrief : ' + e);

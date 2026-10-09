@@ -6,6 +6,15 @@ const URL_SITE = 'https://script.google.com/macros/s/AKfycbxmKdjw5wIx3_UytgL4Cao
 const MODELE_EXTRACTION = 'gemini-3.5-flash-lite';
 const MODELE_SYNTHESE   = 'gemini-3.6-flash';
 
+// Cascade de repli pour appelGemini() : un 503 frappe un modèle précis, pas
+// toute l'infrastructure Gemini. Le modèle demandé par l'appelant (ci-dessus)
+// reste toujours essayé en premier ; ces replis ne servent qu'après des 503
+// répétés sur ce modèle. Noms confirmés via listerModeles() le 2026-10-09.
+const MODELES_GEMINI_REPLI = [
+  'gemini-3.7-flash',
+  'gemini-2.5-flash'
+];
+
 // Palette
 const C_FOND   = '#f4f6f9';
 const C_CARTE  = '#ffffff';
@@ -336,9 +345,17 @@ function couper(texte) {
 }
 
 // ============ APPEL API ============
-function appelGemini(prompt, modele, schema) {
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
-              (modele || MODELE_EXTRACTION) + ':generateContent?key=' + CLE_GEMINI;
+// budgetMs : garde-temps dynamique pour la boucle de tentatives sur 5xx
+// (par défaut 240000 ms). Avant chaque attente, on vérifie que le temps déjà
+// écoulé plus l'attente prévue ne dépasse pas ce budget ; si ça dépasse, on
+// sort de la boucle pour laisser l'appelant gérer l'échec (ex. reprise
+// différée dans extraireNewsletters/synthetiserBrief) plutôt que de risquer
+// les 6 minutes d'exécution d'Apps Script.
+function appelGemini(prompt, modele, schema, budgetMs) {
+  const debut = Date.now();
+  const BUDGET_MS = budgetMs || 240000;
+  const ATTENTES_MS = [5000, 15000, 40000, 60000];
+  const cascade = [modele || MODELE_EXTRACTION].concat(MODELES_GEMINI_REPLI);
 
   const config = { maxOutputTokens: 60000, temperature: 0.3 };
   if (schema) {
@@ -346,7 +363,11 @@ function appelGemini(prompt, modele, schema) {
     config.responseSchema = schema;
   }
 
-  for (let essai = 0; essai < 4; essai++) {
+  for (let essai = 0; essai < 5; essai++) {
+    const modeleEssai = cascade[Math.min(essai, cascade.length - 1)];
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
+                modeleEssai + ':generateContent?key=' + CLE_GEMINI;
+
     const rep = UrlFetchApp.fetch(url, {
       method: 'post',
       contentType: 'application/json',
@@ -381,14 +402,25 @@ function appelGemini(prompt, modele, schema) {
       continue;
     }
     if (code === 500 || code === 502 || code === 503) {
-      Logger.log('Erreur ' + code + ' (essai ' + (essai + 1) + '/4) — nouvelle tentative.');
-      Utilities.sleep(Math.min(8000 * (essai + 1), 20000));
+      if (essai >= ATTENTES_MS.length) {
+        Logger.log('Erreur ' + code + ' — 5 tentatives épuisées (modèle ' + modeleEssai + ').');
+        break;
+      }
+      const attente = ATTENTES_MS[essai] + Math.floor(Math.random() * 5000);
+      if (Date.now() - debut + attente > BUDGET_MS) {
+        Logger.log('Erreur ' + code + ' — budget de ' + BUDGET_MS +
+                    ' ms dépassé, abandon pour laisser la reprise différée prendre le relais.');
+        break;
+      }
+      Logger.log('Erreur ' + code + ' (essai ' + (essai + 1) + '/5, modèle ' + modeleEssai +
+                  ') — nouvelle tentative dans ' + attente + ' ms.');
+      Utilities.sleep(attente);
       continue;
     }
     Logger.log('Erreur ' + code + ' : ' + rep.getContentText());
     return '';
   }
-  Logger.log('ÉCHEC après plusieurs essais — modèle ' + (modele || MODELE_EXTRACTION));
+  Logger.log('ÉCHEC après plusieurs essais — cascade ' + cascade.join(' > '));
   return '';
 }
 
