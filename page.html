@@ -236,10 +236,11 @@
   /* Titres de bloc renvoyant vers leur explication */
   .bloc-h h2[data-aide], .lect-lab[data-aide] { cursor: pointer; }
   .bloc-h h2[data-aide]:hover { color: var(--rouge); }
-  .bloc-h h2[data-aide]::after {
+  /* #actuTitre ouvre la fenêtre « Ce qui monte », pas l'aide : pas de « ? ». */
+  .bloc-h h2[data-aide]:not(#actuTitre)::after {
     content: ' ?'; font-size: 10px; color: var(--filet); vertical-align: 2px;
   }
-  .bloc-h h2[data-aide]:hover::after { color: var(--rouge); }
+  .bloc-h h2[data-aide]:not(#actuTitre):hover::after { color: var(--rouge); }
 
   /* ─── Grilles ──────────────────────────────────────────── */
 
@@ -468,6 +469,88 @@
   .ech-plus:hover { color: var(--rouge); }
   .ech-plus b { color: var(--encre); font-weight: 600; }
   .ech-plus:hover b { color: var(--rouge); }
+
+  /* Ce qui monte (Hacker News) : mêmes variables que .ech, mise en page propre. */
+  .actu-tag {
+    font-family: var(--data); font-size: 10px; color: var(--rouge);
+    letter-spacing: 0.04em; margin-bottom: 5px;
+  }
+  .actu.recoupe { border-left: 2px solid var(--rouge); padding-left: 10px; }
+  .actu-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .actu-score { font-family: var(--data); font-size: 11px; color: var(--gris); white-space: nowrap; flex: 0 0 auto; }
+
+  /* Ce qu'on cherche (Wikipédia) et Ce qui bouge (GitHub) : mêmes variables que .ech. */
+  .att-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .att-mult { font-family: var(--data); font-size: 17px; font-weight: 600; color: var(--encre); white-space: nowrap; flex: 0 0 auto; }
+  .att-mult.chaud { color: var(--rouge); }
+  .act-delai { font-family: var(--data); font-size: 17px; font-weight: 600; color: var(--encre); white-space: nowrap; flex: 0 0 auto; }
+  .act-delai.chaud { color: var(--rouge); }
+
+  /* Croiser les sources : nuage de points et tableau, mêmes variables. */
+  .cr-outils { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .cr-couv { font-family: var(--data); font-size: 10.5px; color: var(--gris); letter-spacing: 0.01em; margin: 10px 0 18px; }
+  .cr-svg-wrap { width: 100%; max-width: 560px; margin: 0 auto; }
+  .cr-svg-wrap svg { width: 100%; height: auto; display: block; }
+  .cr-axe { stroke: var(--filet); stroke-width: 1; }
+  .cr-quad { fill: var(--gris); font-family: var(--data); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .cr-axelab { fill: var(--gris); font-family: var(--data); font-size: 10px; }
+  .cr-pt { fill: var(--encre); cursor: pointer; }
+  .cr-pt.chaud { fill: var(--rouge); }
+  .cr-tab-wrap { overflow-x: auto; }
+  .cr-tab { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .cr-tab th, .cr-tab td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--filet2); white-space: nowrap; }
+  .cr-tab th { font-family: var(--data); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gris); cursor: pointer; }
+  .cr-tab th.on { color: var(--rouge); }
+  .cr-tab td:not(:first-child) { font-family: var(--data); }
+  .cr-marque { color: var(--rouge); }
+  .cr-filtre { font-family: var(--data); font-size: 11px; color: var(--gris); margin-bottom: 10px; }
+  .cr-filtre button { border: 0; background: none; color: var(--gris); cursor: pointer; font-size: 13px; margin-left: 4px; }
+  .cr-filtre button:hover { color: var(--rouge); }
+
+  /* Fenêtre « Ce qui monte » : sections de recoupement, sur le modèle .filw. */
+  .actu-sec { padding: 22px 0; border-top: 1px solid var(--filet2); }
+  .actu-sec:first-child { padding-top: 14px; border-top: 0; }
+  .actu-sec-t {
+    font-family: var(--data); font-size: 10.5px; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--gris); margin-bottom: 14px;
+  }
+
+  .actu-rec {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+    gap: 16px; padding: 14px 0; border-bottom: 1px dotted var(--filet);
+  }
+  .actu-rec:last-child { border-bottom: 0; }
+  .actu-rec-h { font-size: 14px; line-height: 1.4; }
+  .actu-rec-m { font-family: var(--data); font-size: 10px; color: var(--gris); margin-top: 5px; }
+  .actu-rec-ent {
+    font-family: var(--data); font-size: 11px; color: var(--rouge);
+    border-top: 1px solid var(--rouge); border-bottom: 1px solid var(--rouge);
+    padding: 6px 10px; white-space: nowrap; text-align: center;
+  }
+  .actu-rec-p { font-size: 14px; line-height: 1.4; text-align: right; }
+  .actu-rec-p[data-titre] { cursor: pointer; transition: color 0.16s ease; }
+  .actu-rec-p[data-titre]:hover { color: var(--rouge); }
+  .actu-rec-imp {
+    font-family: var(--data); font-size: 10px; color: var(--gris);
+    margin-top: 5px; text-align: right;
+  }
+
+  @media (max-width: 640px) {
+    .actu-rec { grid-template-columns: 1fr; text-align: left; gap: 8px; }
+    .actu-rec-ent { text-align: left; width: fit-content; }
+    .actu-rec-p, .actu-rec-imp { text-align: left; }
+  }
+
+  .actu-ang { padding: 12px 0; }
+  .actu-ang + .actu-ang { border-top: 1px solid var(--encre); }
+  .actu-ang-t { font-size: 14px; line-height: 1.4; }
+  .actu-ang-s { font-family: var(--data); font-size: 10px; color: var(--gris); margin-top: 4px; }
+
+  .actu-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .actu-etiq {
+    font-family: var(--data); font-size: 11px; color: var(--encre);
+    background: var(--fond); border: 1px solid var(--filet2); padding: 5px 10px;
+  }
 
   .hero { border-bottom: 1px solid var(--filet2); background: var(--fond); }
   .hero img { width: 100%; display: block; aspect-ratio: 21/9; object-fit: cover;
@@ -1536,10 +1619,58 @@
         venir, avec leur degré de confiance. Elles alimentent aussi le
         calendrier « Veille ».
       </div>
+      <div class="aide-i" id="aide-actus">
+        <b>Ce qui monte</b> — les histoires les mieux classées sur Hacker
+        News, le forum d'actualité tech le plus suivi de la Silicon Valley.
+        Le filet rouge à gauche signale une histoire qui recoupe une entité
+        déjà citée dans le brief du jour : le nom apparaît juste au-dessus.
+        Un clic sur le titre du bloc ouvre le détail des recoupements, en
+        trois parties : <b>Recoupements</b> met en regard l'histoire HN,
+        l'entité charnière et l'information du brief qui la cite — un clic
+        sur cette dernière y saute directement ; <b>Angles morts</b> liste
+        les histoires qui ne recoupent rien du brief ; <b>Sans écho</b>
+        fait l'inverse, les entités du brief qu'aucune des 50 histoires
+        les mieux classées ne mentionne.
+      </div>
+      <div class="aide-i" id="aide-attention">
+        <b>Ce qu'on cherche</b> — les entités du brief du jour dont les
+        consultations Wikipédia de la veille dépassent une fois et demie
+        leur moyenne des trente jours précédents. Ce n'est pas une mesure
+        d'ampleur : seul l'écart à l'habitude compte, affiché en
+        multiplicateur. Elle ne capture que les gens allés se documenter
+        sur Wikipédia, pas l'attention portée ailleurs, et beaucoup
+        d'entités — en particulier les moins installées — n'ont
+        simplement pas de page.
+      </div>
+      <div class="aide-i" id="aide-activite">
+        <b>Ce qui bouge</b> — pour les entités du brief classées en
+        Intelligence artificielle ou Tech &amp; produits, l'écart entre
+        l'annonce et le code qui bouge réellement sur GitHub : date de la
+        dernière version publiée, commits et contributeurs sur les
+        trente derniers jours. Le délai depuis la dernière version passe
+        en rouge au-delà de soixante jours. Un modèle propriétaire n'a
+        souvent aucun dépôt public : son absence ici ne veut rien dire.
+        Le bloc ne montre que ce qu'il trouve.
+      </div>
       <div class="aide-i" id="aide-fils">
         <b>Ce qui avance</b> — les sujets revenus au moins deux fois. Un clic
         déplie leur chronologie. Un sujet sans mention depuis 14 jours passe
         en <code>dormant</code>, puis est clos au bout de 45.
+      </div>
+      <div class="aide-i" id="aide-croiser">
+        <b>Croiser les sources</b> — une entité du brief vue à travers
+        cinq angles : le brief lui-même, Hacker News, Wikipédia, GitHub,
+        les fils suivis et les convergences. La vue Écarts oppose les
+        mentions dans le brief à l'attention extérieure (Hacker News et
+        Wikipédia combinés) : <code>Angle mort</code> (peu mentionnée,
+        beaucoup d'écho dehors), <code>Chambre d'écho</code> (beaucoup
+        mentionnée, aucun écho dehors) — les deux quadrants en rouge, les
+        seuls à signaler un vrai décalage — <code>Consensus</code> et
+        <code>Bruit de fond</code> couvrent l'accord, dans un sens ou
+        dans l'autre. Wikipédia et GitHub viennent d'être ajoutés : leur
+        couverture ne porte encore que sur un jour ou deux, affichée sous
+        le sélecteur de période. Une case à « — » n'a simplement pas
+        encore été mesurée — ce n'est jamais un zéro.
       </div>
       <div class="aide-i" id="aide-absent">
         <b>Un bloc absent</b> n'est pas une panne : convergences, contre-brief,
@@ -1659,10 +1790,27 @@
           <div class="bloc-c" id="evs"></div>
         </div>
 
+        <div class="bloc" id="blocActus" style="display:none">
+          <div class="bloc-h"><h2 id="actuTitre" data-aide="actus">Ce qui monte</h2><span class="hint">Hacker News</span></div>
+          <div class="bloc-c" id="actus"></div>
+        </div>
+
+        <div class="bloc" id="blocAttention" style="display:none">
+          <div class="bloc-h"><h2 data-aide="attention">Ce qu'on cherche</h2><span class="hint">Wikipédia</span></div>
+          <div class="bloc-c" id="attention"></div>
+        </div>
+
+        <div class="bloc" id="blocActivite" style="display:none">
+          <div class="bloc-h"><h2 data-aide="activite">Ce qui bouge</h2><span class="hint">GitHub</span></div>
+          <div class="bloc-c" id="activite"></div>
+        </div>
+
         <div class="bloc" id="blocFils" style="display:none">
           <div class="bloc-h"><h2 data-aide="fils">Ce qui avance</h2><span class="hint">Fils suivis</span></div>
           <div class="bloc-c" id="fils"></div>
         </div>
+
+        <button class="ech-plus" id="btnCroiser">Croiser les sources →</button>
       </div>
     </div>
 
@@ -1680,6 +1828,64 @@
           <div class="filw-s" id="filS"></div>
         </div>
         <div class="filw-c"><div class="frise" id="filFrise"></div></div>
+      </div>
+    </div>
+
+    <div class="fil-f" id="actuF">
+      <div class="filw">
+        <div class="filw-h">
+          <button class="filw-x" id="actuX">&times;</button>
+          <div class="filw-lab">Ce qui monte</div>
+          <h2 class="filw-t" id="actuT"></h2>
+          <div class="filw-s" id="actuS"></div>
+        </div>
+        <div class="filw-c">
+          <div class="actu-sec">
+            <div class="actu-sec-t">Recoupements</div>
+            <div id="actuRecoup"></div>
+          </div>
+          <div class="actu-sec">
+            <div class="actu-sec-t">Angles morts · absents du brief</div>
+            <div id="actuAngles"></div>
+          </div>
+          <div class="actu-sec">
+            <div class="actu-sec-t">Sans écho · le brief en parle, HN l'ignore</div>
+            <div class="actu-tags" id="actuEcho"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fil-f" id="croiserF">
+      <div class="filw">
+        <div class="filw-h">
+          <button class="filw-x" id="croiserX">&times;</button>
+          <div class="filw-lab">Croiser les sources</div>
+          <h2 class="filw-t" id="croiserT"></h2>
+          <div class="filw-s"></div>
+        </div>
+        <div class="filw-c">
+          <div class="cr-outils">
+            <button class="per cr-per" data-p="7">7 jours</button>
+            <button class="per cr-per on" data-p="30">30 jours</button>
+            <button class="per cr-per" data-p="0">Historique</button>
+          </div>
+          <div class="cr-couv" id="crCouv"></div>
+
+          <span class="onglets" id="ongCroiser">
+            <button class="ong on" data-v="ecarts">Écarts</button>
+            <button class="ong" data-v="tableau">Tableau</button>
+          </span>
+
+          <div id="crEstado" class="vide"></div>
+
+          <div id="crEcarts" style="display:none">
+            <div class="cr-svg-wrap">
+              <svg id="crSvg" viewBox="0 0 560 560" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+          </div>
+          <div id="crTableau" style="display:none"></div>
+        </div>
       </div>
     </div>
 
@@ -2214,6 +2420,596 @@ function rendreFils(sujets) {
   bloc.style.display = 'block';
 }
 
+/* ─── Ce qui monte (Hacker News) ──────────────────────────────────── */
+
+var ACTUS = [];
+var ACTUS_SANS_ECHO = [];
+
+function chargerActus() {
+  if (typeof google === 'undefined' || !google.script || !google.script.run) return;
+  google.script.run
+    .withSuccessHandler(function (txt) {
+      var d = null;
+      try { d = JSON.parse(txt || 'null'); } catch (e) {}
+      ACTUS_SANS_ECHO = (d && d.sansEcho) || [];
+      rendreActus(d && d.histoires);
+    })
+    .withFailureHandler(function () { ACTUS_SANS_ECHO = []; rendreActus([]); })
+    .chargerActus(CODE);
+}
+
+function rendreActus(actus) {
+  var bloc = document.getElementById('blocActus');
+  ACTUS = actus || [];
+  if (!ACTUS.length) { bloc.style.display = 'none'; return; }
+
+  document.getElementById('actus').innerHTML = ACTUS.map(function (a, i) {
+    var recoupe = !!a.entite;
+    return '<div class="ech actu' + (recoupe ? ' recoupe' : '') + '">' +
+      (recoupe
+        ? '<div class="actu-tag">' +
+          fr_en('Aussi dans le brief · ', 'Also in the brief · ') + esc(a.entite) +
+          '</div>'
+        : '') +
+      '<div class="actu-h">' +
+        '<span class="ech-i actu-titre" data-i="' + i + '">' + esc(a.titre) + '</span>' +
+        '<span class="actu-score">' + esc(a.score) + ' pts</span>' +
+      '</div>' +
+      '<span class="ech-m actu-com" data-i="' + i + '">' + esc(a.commentaires) + ' ' +
+        fr_en('commentaires', 'comments') + '</span>' +
+      '</div>';
+  }).join('');
+
+  var el = document.getElementById('actus');
+  el.querySelectorAll('.actu-titre').forEach(function (x) {
+    x.addEventListener('click', function () {
+      window.open(ACTUS[Number(x.dataset.i)].url, '_blank', 'noopener');
+    });
+  });
+  el.querySelectorAll('.actu-com').forEach(function (x) {
+    x.addEventListener('click', function () {
+      window.open(ACTUS[Number(x.dataset.i)].discussion, '_blank', 'noopener');
+    });
+  });
+
+  bloc.style.display = 'block';
+}
+
+/* ─── Fenêtre « Ce qui monte » (recoupements Hacker News) ─────────── */
+
+/* Le point du jour qui porte cette entité, comparaison insensible à la
+   casse et aux accents — même logique que le recoupement côté serveur. */
+function pointPourEntite_(jour, entite) {
+  if (!jour || !entite) return null;
+  var cible = normaliser(entite);
+  var trouve = null;
+  (jour.themes || []).forEach(function (th) {
+    if (trouve) return;
+    (th.points || []).forEach(function (p) {
+      if (trouve) return;
+      var ok = (p.entites || []).some(function (e) { return normaliser(e) === cible; });
+      if (ok) trouve = p;
+    });
+  });
+  return trouve;
+}
+
+function ouvrirActus() {
+  if (!ACTUS.length) return;
+
+  var jour = JOURS.length ? JOURS[0] : null;
+  var dateJour = jour ? jour.date : '';
+
+  document.getElementById('actuT').textContent =
+    'Hacker News' + (dateJour ? ' · ' + dateJour : '');
+
+  var recoupees = ACTUS.filter(function (a) { return a.entite; });
+  var autres = ACTUS.filter(function (a) { return !a.entite; });
+
+  document.getElementById('actuS').innerHTML =
+    caseFil(ACTUS.length, t('histoires')) +
+    caseFil(recoupees.length, t('recoupées')) +
+    caseFil(autres.length, t('angles morts')) +
+    caseFil(ACTUS_SANS_ECHO.length, t('sans écho'));
+
+  document.getElementById('actuRecoup').innerHTML = recoupees.length
+    ? recoupees.map(function (a) {
+        var pt = pointPourEntite_(jour, a.entite);
+        return '<div class="actu-rec">' +
+          '<div>' +
+            '<div class="actu-rec-h">' + esc(a.titre) + '</div>' +
+            '<div class="actu-rec-m">' + esc(a.score) + ' pts · ' + esc(a.commentaires) +
+              ' ' + fr_en('commentaires', 'comments') + '</div>' +
+          '</div>' +
+          '<div class="actu-rec-ent">' + esc(a.entite) + '</div>' +
+          (pt
+            ? '<div class="actu-rec-p" data-titre="' + esc(pt.titre) + '">' +
+                '<div>' + esc(pt.titre) + '</div>' +
+                '<div class="actu-rec-imp">Importance ' + (pt.importance || 0) + '/5</div>' +
+              '</div>'
+            : '<div class="actu-rec-p">—</div>') +
+          '</div>';
+      }).join('')
+    : '<div class="vide">' + t("Aucun recoupement aujourd'hui") + '</div>';
+
+  document.getElementById('actuRecoup').querySelectorAll('.actu-rec-p[data-titre]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      var titre = el.dataset.titre;
+      fermerActus();
+      if (dateJour) allerA(dateJour);
+      allerAuTitre(titre);
+    });
+  });
+
+  document.getElementById('actuAngles').innerHTML = autres.length
+    ? autres.map(function (a) {
+        return '<div class="actu-ang">' +
+          '<div class="actu-ang-t">' + esc(a.titre) + '</div>' +
+          '<div class="actu-ang-s">' + esc(a.score) + ' pts</div></div>';
+      }).join('')
+    : '<div class="vide">' + t('Aucun angle mort') + '</div>';
+
+  document.getElementById('actuEcho').innerHTML = ACTUS_SANS_ECHO.length
+    ? ACTUS_SANS_ECHO.map(function (nom) {
+        return '<span class="actu-etiq">' + esc(nom) + '</span>';
+      }).join('')
+    : '<div class="vide">' + t('Aucune entité sans écho') + '</div>';
+
+  document.getElementById('actuF').classList.add('on');
+}
+
+function fermerActus() {
+  document.getElementById('actuF').classList.remove('on');
+}
+
+function initActusFenetre() {
+  document.getElementById('actuX').addEventListener('click', fermerActus);
+  document.getElementById('actuF').addEventListener('click', function (ev) {
+    if (ev.target.id === 'actuF') fermerActus();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') fermerActus();
+  });
+
+  var titre = document.getElementById('actuTitre');
+  if (titre) titre.addEventListener('click', ouvrirActus);
+}
+
+/* ─── Ce qu'on cherche (Wikipédia) ─────────────────────────────────── */
+
+var ATTENTION = [];
+
+function chargerAttention() {
+  if (typeof google === 'undefined' || !google.script || !google.script.run) return;
+  google.script.run
+    .withSuccessHandler(function (txt) {
+      var d = null;
+      try { d = JSON.parse(txt || '[]'); } catch (e) {}
+      rendreAttention(d);
+    })
+    .withFailureHandler(function () { rendreAttention([]); })
+    .chargerAttention(CODE);
+}
+
+function rendreAttention(lignes) {
+  var bloc = document.getElementById('blocAttention');
+  ATTENTION = lignes || [];
+  if (!ATTENTION.length) { bloc.style.display = 'none'; return; }
+
+  document.getElementById('attention').innerHTML = ATTENTION.map(function (a, i) {
+    return '<div class="ech" data-i="' + i + '">' +
+      '<div class="att-h">' +
+        '<span class="ech-i">' + esc(a.entite) + '</span>' +
+        '<span class="att-mult' + (a.ecart > 3 ? ' chaud' : '') + '">×' +
+          a.ecart.toFixed(1) + '</span>' +
+      '</div>' +
+      '<div class="ech-m">' + esc(a.vues) + ' ' + fr_en('hier', 'yesterday') +
+        ' · ' + fr_en('moyenne ', 'average ') + esc(a.moyenne) +
+        fr_en(' /30 j', ' /30 d') + '</div>' +
+    '</div>';
+  }).join('');
+
+  document.getElementById('attention').querySelectorAll('.ech').forEach(function (x) {
+    x.addEventListener('click', function () {
+      window.open(ATTENTION[Number(x.dataset.i)].url, '_blank', 'noopener');
+    });
+  });
+
+  bloc.style.display = 'block';
+}
+
+/* ─── Ce qui bouge (GitHub) ────────────────────────────────────────── */
+
+var ACTIVITE = [];
+
+function chargerActivite() {
+  if (typeof google === 'undefined' || !google.script || !google.script.run) return;
+  google.script.run
+    .withSuccessHandler(function (txt) {
+      var d = null;
+      try { d = JSON.parse(txt || '[]'); } catch (e) {}
+      rendreActivite(d);
+    })
+    .withFailureHandler(function () { rendreActivite([]); })
+    .chargerActivite(CODE);
+}
+
+function rendreActivite(lignes) {
+  var bloc = document.getElementById('blocActivite');
+  ACTIVITE = lignes || [];
+  if (!ACTIVITE.length) { bloc.style.display = 'none'; return; }
+
+  document.getElementById('activite').innerHTML = ACTIVITE.map(function (a, i) {
+    return '<div class="ech" data-i="' + i + '">' +
+      '<div class="att-h">' +
+        '<span class="ech-i">' + esc(a.entite) + '</span>' +
+        '<span class="act-delai' + (a.jours > 60 ? ' chaud' : '') + '">' +
+          esc(a.jours) + fr_en(' j', ' d') + '</span>' +
+      '</div>' +
+      '<div class="ech-m">' + esc(a.commits) + ' ' + fr_en('commits', 'commits') +
+        ' · ' + esc(a.contributeurs) + ' ' + fr_en('contributeurs', 'contributors') + '</div>' +
+    '</div>';
+  }).join('');
+
+  document.getElementById('activite').querySelectorAll('.ech').forEach(function (x) {
+    x.addEventListener('click', function () {
+      window.open(ACTIVITE[Number(x.dataset.i)].url, '_blank', 'noopener');
+    });
+  });
+
+  bloc.style.display = 'block';
+}
+
+/* ─── Croiser les sources ──────────────────────────────────────────── */
+
+var CROISER_PERIODE = 30;
+var CROISER_VUE = 'ecarts';
+var CROISER_FILTRE = '';
+var CROISER_CHARGE = false;
+var ACTUS_HIST = null, ATTENTION_HIST = null, ACTIVITE_HIST = null;
+var CR_TRI = { col: 'mentions', sens: -1 };
+
+function ouvrirCroiser() {
+  document.getElementById('croiserF').classList.add('on');
+  document.getElementById('croiserT').textContent = fr_en('Entités du brief', 'Brief entities');
+  if (!CROISER_CHARGE) { CROISER_CHARGE = true; chargerHistoriques_(); }
+  else rendreCroiser();
+}
+
+function fermerCroiser() {
+  document.getElementById('croiserF').classList.remove('on');
+}
+
+/* Trois sources encore jeunes (un ou deux jours de recul) : chacune se
+   charge indépendamment, la fenêtre se redessine dès qu'une arrive. */
+function chargerHistoriques_() {
+  if (typeof google === 'undefined' || !google.script || !google.script.run) {
+    ACTUS_HIST = []; ATTENTION_HIST = []; ACTIVITE_HIST = [];
+    rendreCroiser();
+    return;
+  }
+
+  google.script.run
+    .withSuccessHandler(function (txt) {
+      try { ACTUS_HIST = JSON.parse(txt || '[]'); } catch (e) { ACTUS_HIST = []; }
+      rendreCroiser();
+    })
+    .withFailureHandler(function () { ACTUS_HIST = []; rendreCroiser(); })
+    .chargerActusHistorique(CODE);
+
+  google.script.run
+    .withSuccessHandler(function (txt) {
+      try { ATTENTION_HIST = JSON.parse(txt || '[]'); } catch (e) { ATTENTION_HIST = []; }
+      rendreCroiser();
+    })
+    .withFailureHandler(function () { ATTENTION_HIST = []; rendreCroiser(); })
+    .chargerAttentionHistorique(CODE);
+
+  google.script.run
+    .withSuccessHandler(function (txt) {
+      try { ACTIVITE_HIST = JSON.parse(txt || '[]'); } catch (e) { ACTIVITE_HIST = []; }
+      rendreCroiser();
+    })
+    .withFailureHandler(function () { ACTIVITE_HIST = []; rendreCroiser(); })
+    .chargerActiviteHistorique(CODE);
+}
+
+/* Jours archivés dans les N derniers jours calendaires (pas les N
+   dernières entrées) : sinon un historique troué afficherait toujours
+   une couverture pleine, ce qui est exactement ce que cette fenêtre
+   doit révéler. */
+function joursPourPeriode_(periode) {
+  if (!periode) return JOURS;
+  var limite = new Date();
+  limite.setDate(limite.getDate() - (periode - 1));
+  var cle = limite.toISOString().slice(0, 10);
+  return JOURS.filter(function (j) { return j.date >= cle; });
+}
+
+function calculerCroisement_() {
+  var joursP = joursPourPeriode_(CROISER_PERIODE);
+  var joursValides = {};
+  joursP.forEach(function (j) { joursValides[j.date] = true; });
+
+  var pts = tousPoints(joursP);
+  var entites = {};    // clé normalisée → agrégat
+  var parTitre = {};   // titre de point → entités (fils, convergences)
+
+  pts.forEach(function (x) {
+    parTitre[x.p.titre] = x.p.entites || [];
+    (x.p.entites || []).forEach(function (nom) {
+      var cle = normaliser(nom);
+      if (!cle) return;
+      if (!entites[cle]) {
+        entites[cle] = {
+          nom: nom, jours: {}, mentions: 0, importanceMax: 0,
+          hnRecoupe: 0, hnScore: 0, wikiEcartMax: null,
+          ghJours: null, ghUrl: '', ghDate: '',
+          fil: false, convergence: false
+        };
+      }
+      var e = entites[cle];
+      e.mentions++;
+      e.jours[x.date] = true;
+      e.importanceMax = Math.max(e.importanceMax, x.p.importance || 0);
+    });
+  });
+
+  var hnJoursCouverts = {}, wikiJoursCouverts = {}, ghJoursCouverts = {};
+  (ACTUS_HIST || []).forEach(function (l) { if (joursValides[l.date]) hnJoursCouverts[l.date] = true; });
+  (ATTENTION_HIST || []).forEach(function (l) { if (joursValides[l.date]) wikiJoursCouverts[l.date] = true; });
+  (ACTIVITE_HIST || []).forEach(function (l) { if (joursValides[l.date]) ghJoursCouverts[l.date] = true; });
+
+  // Hacker News recoupe tous les jours du brief : un « 0 » est réel dès
+  // qu'un jour de mention chevauche un jour où HN a tourné.
+  (ACTUS_HIST || []).forEach(function (l) {
+    if (!joursValides[l.date] || !l.entite) return;
+    var e = entites[normaliser(l.entite)];
+    if (!e) return;
+    e.hnRecoupe += 1;
+    e.hnScore += Number(l.score) || 0;
+  });
+
+  // Wikipédia et GitHub ne gardent que ce qu'ils ont mesuré : une
+  // absence reste une absence, jamais un zéro.
+  (ATTENTION_HIST || []).forEach(function (l) {
+    if (!joursValides[l.date]) return;
+    var e = entites[normaliser(l.entite)];
+    if (!e) return;
+    var ecart = Number(l.ecart) || 0;
+    if (e.wikiEcartMax === null || ecart > e.wikiEcartMax) e.wikiEcartMax = ecart;
+  });
+
+  (ACTIVITE_HIST || []).forEach(function (l) {
+    if (!joursValides[l.date]) return;
+    var e = entites[normaliser(l.entite)];
+    if (!e) return;
+    if (e.ghJours === null || l.date >= e.ghDate) {
+      e.ghJours = Number(l.jours) || 0;
+      e.ghUrl = l.url || '';
+      e.ghDate = l.date;
+    }
+  });
+
+  (FILS || []).forEach(function (s) {
+    (s.mentions || []).forEach(function (m) {
+      (parTitre[m.titre] || []).forEach(function (nom) {
+        var e = entites[normaliser(nom)];
+        if (e) e.fil = true;
+      });
+    });
+  });
+
+  joursP.forEach(function (j) {
+    ((j.analyse && j.analyse.convergences) || []).forEach(function (l) {
+      (l.titres || []).forEach(function (th) {
+        (parTitre[th.titre] || []).forEach(function (nom) {
+          var e = entites[normaliser(nom)];
+          if (e) e.convergence = true;
+        });
+      });
+    });
+  });
+
+  var liste = Object.keys(entites).map(function (cle) { return entites[cle]; });
+  liste.forEach(function (e) {
+    var mesure = Object.keys(e.jours).some(function (d) { return hnJoursCouverts[d]; });
+    if (!mesure) { e.hnRecoupe = null; e.hnScore = null; }
+  });
+
+  var denom = CROISER_PERIODE || JOURS.length;
+  return {
+    entites: liste,
+    couverture: {
+      brief: { n: joursP.length, d: denom },
+      hn: { n: Object.keys(hnJoursCouverts).length, d: denom },
+      wiki: { n: Object.keys(wikiJoursCouverts).length, d: denom },
+      gh: { n: Object.keys(ghJoursCouverts).length, d: denom }
+    }
+  };
+}
+
+function rendreCouvertureCroiser_(c) {
+  document.getElementById('crCouv').textContent =
+    'Hacker News ' + c.hn.n + '/' + c.hn.d + ' · ' +
+    t('Wikipédia') + ' ' + c.wiki.n + '/' + c.wiki.d + ' · ' +
+    'GitHub ' + c.gh.n + '/' + c.gh.d + ' · ' +
+    fr_en('Brief', 'Brief') + ' ' + c.brief.n + '/' + c.brief.d;
+}
+
+function rendreCroiser() {
+  if (ACTUS_HIST === null || ATTENTION_HIST === null || ACTIVITE_HIST === null) {
+    document.getElementById('crEstado').textContent = t('Chargement') + '…';
+    document.getElementById('crEcarts').style.display = 'none';
+    document.getElementById('crTableau').style.display = 'none';
+    return;
+  }
+  document.getElementById('crEstado').textContent = '';
+
+  var d = calculerCroisement_();
+  rendreCouvertureCroiser_(d.couverture);
+
+  document.querySelectorAll('#ongCroiser .ong').forEach(function (b) {
+    b.classList.toggle('on', b.dataset.v === CROISER_VUE);
+  });
+  document.getElementById('crEcarts').style.display = CROISER_VUE === 'ecarts' ? 'block' : 'none';
+  document.getElementById('crTableau').style.display = CROISER_VUE === 'tableau' ? 'block' : 'none';
+
+  if (CROISER_VUE === 'ecarts') rendreEcartsCroiser_(d.entites);
+  else rendreTableauCroiser_(d.entites);
+}
+
+/* Y combine deux échelles très différentes (score HN cumulé, écart
+   Wikipédia) : chacune est ramenée à sa propre valeur maximale observée
+   dans le lot du moment, puis les deux parts sont additionnées — pas de
+   seuil arbitraire, l'échelle s'adapte à ce qui est réellement mesuré. */
+function rendreEcartsCroiser_(entites) {
+  var svg = document.getElementById('crSvg');
+  if (!entites.length) { svg.innerHTML = ''; return; }
+
+  var L = 560, M = 46;
+  var maxHn = Math.max.apply(null, entites.map(function (e) { return e.hnScore || 0; }).concat([1]));
+  var maxWiki = Math.max.apply(null, entites.map(function (e) { return e.wikiEcartMax || 0; }).concat([1]));
+
+  var pts = entites.map(function (e) {
+    return {
+      nom: e.nom, x: e.mentions,
+      y: ((e.hnScore || 0) / maxHn) + ((e.wikiEcartMax || 0) / maxWiki)
+    };
+  });
+
+  var maxX = Math.max.apply(null, pts.map(function (p) { return p.x; }).concat([1]));
+  var maxY = Math.max.apply(null, pts.map(function (p) { return p.y; }).concat([0.001]));
+  var xMid = maxX / 2, yMid = maxY / 2;
+
+  function px(x) { return M + (x / maxX) * (L - 2 * M); }
+  function py(y) { return M + (L - 2 * M) - (y / maxY) * (L - 2 * M); }
+
+  var h = '';
+  h += '<line class="cr-axe" x1="' + M + '" y1="' + py(yMid) + '" x2="' + (L - M) + '" y2="' + py(yMid) + '"/>';
+  h += '<line class="cr-axe" x1="' + px(xMid) + '" y1="' + M + '" x2="' + px(xMid) + '" y2="' + (L - M) + '"/>';
+
+  h += '<text class="cr-quad" x="' + (M + 4) + '" y="' + (M + 14) + '">' + esc(t('Angle mort')) + '</text>';
+  h += '<text class="cr-quad" x="' + (L - M - 4) + '" y="' + (M + 14) + '" text-anchor="end">' + esc(t('Consensus')) + '</text>';
+  h += '<text class="cr-quad" x="' + (M + 4) + '" y="' + (L - M - 10) + '">' + esc(t('Bruit de fond')) + '</text>';
+  h += '<text class="cr-quad" x="' + (L - M - 4) + '" y="' + (L - M - 10) + '" text-anchor="end">' + esc(t("Chambre d'écho")) + '</text>';
+
+  h += '<text class="cr-axelab" x="' + (L / 2) + '" y="' + (L - 12) + '" text-anchor="middle">' +
+    esc(fr_en('Mentions dans le brief', 'Mentions in the brief')) + '</text>';
+  h += '<text class="cr-axelab" x="16" y="' + (L / 2) + '" text-anchor="middle" transform="rotate(-90 16 ' + (L / 2) + ')">' +
+    esc(fr_en('Attention extérieure', 'External attention')) + '</text>';
+
+  pts.forEach(function (p, i) {
+    var chaud = (p.x < xMid && p.y >= yMid) || (p.x >= xMid && p.y < yMid);
+    h += '<circle class="cr-pt' + (chaud ? ' chaud' : '') + '" data-i="' + i +
+      '" cx="' + px(p.x) + '" cy="' + py(p.y) + '" r="5"><title>' + esc(p.nom) + '</title></circle>';
+  });
+
+  svg.innerHTML = h;
+  svg.querySelectorAll('.cr-pt').forEach(function (c) {
+    c.addEventListener('click', function () {
+      CROISER_FILTRE = pts[Number(c.dataset.i)].nom;
+      CROISER_VUE = 'tableau';
+      rendreCroiser();
+    });
+  });
+}
+
+function rendreTableauCroiser_(entites) {
+  var wrap = document.getElementById('crTableau');
+  var filtre = CROISER_FILTRE ? normaliser(CROISER_FILTRE) : '';
+  var liste = filtre ? entites.filter(function (e) { return normaliser(e.nom) === filtre; }) : entites.slice();
+
+  liste.sort(function (a, b) {
+    var va = a[CR_TRI.col], vb = b[CR_TRI.col];
+    if (va === null || va === undefined) va = -Infinity;
+    if (vb === null || vb === undefined) vb = -Infinity;
+    if (typeof va === 'string') return CR_TRI.sens * va.localeCompare(vb);
+    return CR_TRI.sens * (va - vb);
+  });
+
+  var colonnes = [
+    { c: 'nom', l: fr_en('Entité', 'Entity') },
+    { c: 'mentions', l: fr_en('Mentions', 'Mentions') },
+    { c: 'importanceMax', l: fr_en('Imp. max', 'Max imp.') },
+    { c: 'hnRecoupe', l: 'HN' },
+    { c: 'hnScore', l: fr_en('Score HN', 'HN score') },
+    { c: 'wikiEcartMax', l: fr_en('Pic wiki', 'Wiki peak') },
+    { c: 'ghJours', l: fr_en('GitHub (j)', 'GitHub (d)') },
+    { c: 'marque', l: '' }
+  ];
+
+  var h = (CROISER_FILTRE
+    ? '<div class="cr-filtre">' + fr_en('Filtré sur ', 'Filtered on ') + esc(CROISER_FILTRE) +
+      ' <button id="crFiltreX">&times;</button></div>'
+    : '') +
+    '<div class="cr-tab-wrap"><table class="cr-tab"><thead><tr>' +
+    colonnes.map(function (col) {
+      return '<th data-c="' + col.c + '"' + (CR_TRI.col === col.c ? ' class="on"' : '') + '>' +
+        esc(col.l) + (CR_TRI.col === col.c ? (CR_TRI.sens > 0 ? ' ▲' : ' ▼') : '') + '</th>';
+    }).join('') +
+    '</tr></thead><tbody>' +
+    (liste.length ? liste.map(function (e) {
+      var marque = (e.fil || e.convergence)
+        ? '<span class="cr-marque" title="' +
+          esc([e.fil ? t('fil suivi') : '', e.convergence ? t('convergence') : ''].filter(Boolean).join(' · ')) +
+          '">●</span>'
+        : '';
+      return '<tr>' +
+        '<td>' + esc(e.nom) + '</td>' +
+        '<td>' + esc(e.mentions) + '</td>' +
+        '<td>' + esc(e.importanceMax) + '</td>' +
+        '<td>' + (e.hnRecoupe === null ? '—' : esc(e.hnRecoupe)) + '</td>' +
+        '<td>' + (e.hnScore === null ? '—' : esc(e.hnScore)) + '</td>' +
+        '<td>' + (e.wikiEcartMax === null ? '—' : '×' + e.wikiEcartMax.toFixed(1)) + '</td>' +
+        '<td>' + (e.ghJours === null ? '—' : esc(e.ghJours)) + '</td>' +
+        '<td>' + marque + '</td>' +
+        '</tr>';
+    }).join('') : '<tr><td colspan="8"><div class="vide">' + t('Aucune entité') + '</div></td></tr>') +
+    '</tbody></table></div>';
+
+  wrap.innerHTML = h;
+
+  wrap.querySelectorAll('th[data-c]').forEach(function (th) {
+    th.addEventListener('click', function () {
+      var c = th.dataset.c;
+      if (c === 'marque') return;
+      if (CR_TRI.col === c) CR_TRI.sens *= -1; else { CR_TRI.col = c; CR_TRI.sens = -1; }
+      rendreTableauCroiser_(entites);
+    });
+  });
+
+  var fx = document.getElementById('crFiltreX');
+  if (fx) fx.addEventListener('click', function () { CROISER_FILTRE = ''; rendreTableauCroiser_(entites); });
+}
+
+function initCroiserFenetre() {
+  document.getElementById('btnCroiser').addEventListener('click', ouvrirCroiser);
+  document.getElementById('croiserX').addEventListener('click', fermerCroiser);
+  document.getElementById('croiserF').addEventListener('click', function (ev) {
+    if (ev.target.id === 'croiserF') fermerCroiser();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') fermerCroiser();
+  });
+
+  document.querySelectorAll('.cr-per').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.cr-per').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      CROISER_PERIODE = Number(b.dataset.p);
+      rendreCroiser();
+    });
+  });
+
+  document.querySelectorAll('#ongCroiser .ong').forEach(function (b) {
+    b.addEventListener('click', function () {
+      CROISER_VUE = b.dataset.v;
+      rendreCroiser();
+    });
+  });
+}
+
 /* ─── Fenêtre d'un fil suivi ──────────────────────────────────────── */
 
 /* Nombre de jours entre deux dates AAAA-MM-JJ, bornes comprises. */
@@ -2458,8 +3254,9 @@ function initAide() {
     if (p.classList.contains('ouv')) fermerAide(); else ouvrirAide(null);
   });
 
-  // Chaque titre de bloc pointe vers son explication.
-  document.querySelectorAll('.bloc-h h2[data-aide], .lect-lab[data-aide]').forEach(function (h) {
+  // Chaque titre de bloc pointe vers son explication, sauf « Ce qui monte »
+  // dont le titre ouvre sa propre fenêtre de recoupement (voir initActusFenetre).
+  document.querySelectorAll('.bloc-h h2[data-aide]:not(#actuTitre), .lect-lab[data-aide]').forEach(function (h) {
     h.addEventListener('click', function () { ouvrirAide(h.dataset.aide); });
   });
 
@@ -3704,9 +4501,36 @@ var DICO = {
   'Entités': 'Entities',
   'Top 15': 'Top 15',
   'Échéances': 'Deadlines',
+  'Ce qui monte': "What's trending",
+  "Ce qu'on cherche": 'What people are looking up',
+  'Ce qui bouge': "What's moving",
   'Ce qui avance': 'What is moving',
+  'Croiser les sources →': 'Cross-check the sources →',
+  'Croiser les sources': 'Cross-check the sources',
   'Fils suivis': 'Tracked threads',
   'Lecture du jour': 'Book of the day',
+
+  // Fenêtre « Ce qui monte »
+  'histoires': 'stories',
+  'recoupées': 'cross-referenced',
+  'angles morts': 'blind spots',
+  'sans écho': 'no echo',
+  'Recoupements': 'Cross-references',
+  'Angles morts · absents du brief': 'Blind spots · missing from the brief',
+  "Sans écho · le brief en parle, HN l'ignore":
+    "No echo · the brief covers it, HN ignores it",
+  "Aucun recoupement aujourd'hui": 'No cross-reference today',
+  'Aucun angle mort': 'No blind spot',
+  'Aucune entité sans écho': 'Every entity has an echo',
+
+  // Fenêtre « Croiser les sources »
+  'Wikipédia': 'Wikipedia',
+  'Angle mort': 'Blind spot',
+  'Bruit de fond': 'Background noise',
+  "Chambre d'écho": 'Echo chamber',
+  'fil suivi': 'tracked thread',
+  'convergence': 'convergence',
+  'Aucune entité': 'No entity',
 
   // Filtres
   'Toutes catégories': 'All categories',
@@ -3836,7 +4660,7 @@ var STATIQUES = [
   '.lang-t', '.lect-lab',
   '.porte-t', '.porte-p', '.porte-f button',
   '.fav-h h2', '.fav-tri .ong', '#ongContre .ong',
-  '.cal-h h2', '.filw-lab', '.aide-c h3'
+  '.cal-h h2', '.filw-lab', '.aide-c h3', '.actu-sec-t', '#btnCroiser'
 ];
 
 /* Le français d'origine est mémorisé dans data-fr au premier passage :
@@ -3968,6 +4792,9 @@ function redessinerTout() {
   rendreStats();
   rendreBrief();
   rendreFils(FILS);
+  rendreActus(ACTUS);
+  rendreAttention(ATTENTION);
+  rendreActivite(ACTIVITE);
   majDatesNonLues();
 
   // Le brief est réécrit : les favoris doivent retrouver leur état.
@@ -4047,6 +4874,9 @@ function init(json) {
   rendreStats();
   rendreBrief();
   chargerFils();
+  chargerActus();
+  chargerAttention();
+  chargerActivite();
   initEcoute();
   initAide();
   initSignature();
@@ -4059,6 +4889,8 @@ function init(json) {
   initFavoris();
   initNavDates();
   initFil();
+  initActusFenetre();
+  initCroiserFenetre();
 
     window.addEventListener('scroll', function () {
     majProgression();

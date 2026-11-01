@@ -288,14 +288,24 @@ function echapper(t) {
 }
 
 // ============ RÉCUPÉRATION DES MAILS ============
-function recupererMails() {
+// dateRef : jour de référence ("aujourd'hui" habituellement). Les mails
+// recherchés sont ceux reçus la veille de dateRef, pas forcément hier au
+// sens réel — c'est ce qui permet à rattraperJour() (extraction.js) de
+// retraiter un jour antérieur.
+function recupererMails(dateRef) {
   const fmt = d => Utilities.formatDate(d, 'Europe/Paris', 'yyyy/MM/dd');
-  const auj = new Date();
+  const auj = dateRef || new Date();
   const hier = new Date(auj.getTime() - 24 * 60 * 60 * 1000);
   const requete = 'label:' + LIBELLE + ' after:' + fmt(hier) + ' before:' + fmt(auj);
 
+  const fils = GmailApp.search(requete, 0, 50);
+  if (fils.length >= 50) {
+    Logger.log('ATTENTION : ' + fils.length + ' fils trouvés pour "' + requete +
+                '" — plafond de 50 atteint, des newsletters ont pu être omises.');
+  }
+
   const resultat = [];
-  GmailApp.search(requete, 0, 50).forEach(fil => {
+  fils.forEach(fil => {
     const lien = fil.getPermalink();
     fil.getMessages().forEach(msg => {
       let corps = msg.getPlainBody();

@@ -17,8 +17,11 @@ const FUSEAU = 'Europe/Paris';
 /**
  * Point d'entrée : archive le brief du jour.
  * @param {Object} donnees - l'objet JSON déjà parsé issu de Gemini
+ * @param {Date} [dateRef] - jour à archiver (défaut : aujourd'hui). Permet
+ *   à rattraperJour() (extraction.js) d'archiver sous la bonne date au lieu
+ *   d'écraser l'archive du jour réel.
  */
-function archiverBrief(donnees, mails) {
+function archiverBrief(donnees, mails, dateRef) {
   // Tout est encapsulé : si l'archivage plante, le brief part quand même.
   try {
     if (!donnees) {
@@ -26,7 +29,7 @@ function archiverBrief(donnees, mails) {
       return;
     }
 
-    const dateJour = Utilities.formatDate(new Date(), FUSEAU, 'yyyy-MM-dd');
+    const dateJour = Utilities.formatDate(dateRef || new Date(), FUSEAU, 'yyyy-MM-dd');
     const nomFichier = dateJour + '.json';
     const dossier = getOuCreerDossier_(DOSSIER_ARCHIVES);
 

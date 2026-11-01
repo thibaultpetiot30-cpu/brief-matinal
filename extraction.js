@@ -21,19 +21,35 @@
  * tard, jusqu'à MAX_REPRISES_SYNTHESE fois. Le fichier d'extraits temporaire
  * est déjà sur Drive à ce stade, donc chaque reprise repart directement de
  * la synthèse sans re-solliciter Gmail ni re-extraire les newsletters.
+ *
+ * Rattrapage d'un jour antérieur : extraireNewsletters() et
+ * synthetiserBrief() acceptent toutes deux un paramètre optionnel "AAAA-MM-JJ"
+ * en plus de leur usage normal sans argument (déclencheurs 7h50/8h05 et
+ * reprise différée, qui passent un objet événement, jamais une chaîne —
+ * d'où la garde typeof). rattraperJour(dateISO) enchaîne les deux pour ce
+ * jour-là, limitation connue : si la reprise différée se déclenche pendant
+ * un rattrapage (503 Gemini), elle repart sans la date d'origine et retombe
+ * sur aujourd'hui, pas sur le jour rattrapé — échec propre (fichier
+ * introuvable) plutôt que corruption, mais à surveiller dans les journaux.
  */
 
 // ============ EXTRACTION (7h50) ============
-function extraireNewsletters() {
+// param : "AAAA-MM-JJ" pour un rattrapage (rattraperJour), sinon absent —
+// un déclencheur horaire passe un objet événement, jamais une chaîne.
+function extraireNewsletters(param) {
   const debut = Date.now();
   const LIMITE_MS = 4.5 * 60 * 1000; // garde-temps avant la limite des 6 min
 
   try {
-    const dateJour = Utilities.formatDate(new Date(), FUSEAU, 'yyyy-MM-dd');
+    const dateRef = (typeof param === 'string') ? new Date(param + 'T12:00:00') : new Date();
+    const dateJour = Utilities.formatDate(dateRef, FUSEAU, 'yyyy-MM-dd');
+    Logger.log('extraireNewsletters : date retenue = ' + dateJour +
+               (typeof param === 'string' ? ' (fournie : ' + param + ')' : ' (aujourd\'hui)'));
+
     const nomFichier = 'extraits-' + dateJour + '.json';
     const dossier = getOuCreerDossier_(DOSSIER_ARCHIVES);
 
-    const mails = recupererMails();
+    const mails = recupererMails(dateRef);
 
     if (mails.length === 0) {
       Logger.log('Extraction : aucun mail à traiter.');
@@ -183,9 +199,17 @@ function reinitialiserReprisesSynthese_() {
 
 
 // ============ SYNTHÈSE (8h05) ============
-function synthetiserBrief() {
+// param : "AAAA-MM-JJ" pour un rattrapage (rattraperJour), sinon absent —
+// un déclencheur horaire ou la reprise différée passe un objet événement,
+// jamais une chaîne.
+function synthetiserBrief(param) {
+  const debutSynthese = Date.now();   // garde-temps de la traduction du mail (mail_en.gs)
   try {
-    const dateJour = Utilities.formatDate(new Date(), FUSEAU, 'yyyy-MM-dd');
+    const dateRef = (typeof param === 'string') ? new Date(param + 'T12:00:00') : new Date();
+    const dateJour = Utilities.formatDate(dateRef, FUSEAU, 'yyyy-MM-dd');
+    Logger.log('synthetiserBrief : date retenue = ' + dateJour +
+               (typeof param === 'string' ? ' (fournie : ' + param + ')' : ' (aujourd\'hui)'));
+
     const nomFichier = 'extraits-' + dateJour + '.json';
     const dossier = getOuCreerDossier_(DOSSIER_ARCHIVES);
     const existants = dossier.getFilesByName(nomFichier);
@@ -195,7 +219,7 @@ function synthetiserBrief() {
       MailApp.sendEmail({
         to: DESTINATAIRE,
         subject: 'Brief matinal indisponible — ' +
-                 Utilities.formatDate(new Date(), FUSEAU, 'dd/MM/yyyy'),
+                 Utilities.formatDate(dateRef, FUSEAU, 'dd/MM/yyyy'),
         body: 'Le fichier d\'extraits ' + nomFichier + ' est introuvable dans le dossier "' +
               DOSSIER_ARCHIVES + '". L\'extraction n\'a probablement pas eu lieu ce matin.\n\n' +
               'Relance essaiExtraction() depuis l\'éditeur si besoin.'
@@ -212,7 +236,7 @@ function synthetiserBrief() {
       MailApp.sendEmail({
         to: DESTINATAIRE,
         subject: 'Brief matinal indisponible — ' +
-                 Utilities.formatDate(new Date(), FUSEAU, 'dd/MM/yyyy'),
+                 Utilities.formatDate(dateRef, FUSEAU, 'dd/MM/yyyy'),
         body: 'Le fichier d\'extraits ' + nomFichier + ' est illisible (JSON invalide).'
       });
       return;
@@ -228,7 +252,7 @@ function synthetiserBrief() {
       MailApp.sendEmail({
         to: DESTINATAIRE,
         subject: 'Brief matinal indisponible — ' +
-                 Utilities.formatDate(new Date(), FUSEAU, 'dd/MM/yyyy'),
+                 Utilities.formatDate(dateRef, FUSEAU, 'dd/MM/yyyy'),
         body: 'Le fichier d\'extraits ' + nomFichier + ' ne contient aucun extrait exploitable (' +
               traites + '/' + total + ' newsletters traitées).'
       });
@@ -283,7 +307,7 @@ function synthetiserBrief() {
       required: ['accroche', 'themes', 'evenements', 'surveiller']
     };
 
-    const HIER = Utilities.formatDate(new Date(Date.now() - 86400000), FUSEAU, 'yyyy-MM-dd');
+    const HIER = Utilities.formatDate(new Date(dateRef.getTime() - 86400000), FUSEAU, 'yyyy-MM-dd');
 
     const brut = appelGemini(
       'Nous sommes le ' + dateJour + '. Ces newsletters ont été publiées le ' + HIER + '.\n\n' +
@@ -323,7 +347,7 @@ function synthetiserBrief() {
       MailApp.sendEmail({
         to: DESTINATAIRE,
         subject: 'Brief matinal indisponible — ' +
-                 Utilities.formatDate(new Date(), FUSEAU, 'dd/MM/yyyy'),
+                 Utilities.formatDate(dateRef, FUSEAU, 'dd/MM/yyyy'),
         body: 'La synthèse Gemini a échoué ce matin malgré ' + MAX_REPRISES_SYNTHESE +
               ' reprises différées de ' + DELAI_REPRISE_MIN + ' min. ' + extraits.length +
               ' extraits étaient pourtant prêts (' + traites + '/' + total + ' newsletters).\n\n' +
@@ -346,7 +370,7 @@ function synthetiserBrief() {
       }
     }
 
-    archiverBrief(data, mails);
+    archiverBrief(data, mails, dateRef);
     synchroniserEvenements(data);
 
     const html = data
@@ -354,16 +378,44 @@ function synthetiserBrief() {
       : '<pre style="font-family:monospace;white-space:pre-wrap">' + echapper(brut) + '</pre>';
 
     const partiel = traites < total;
-    const sujet = 'Brief du ' + Utilities.formatDate(new Date(), FUSEAU, 'dd/MM/yyyy') +
+    const sujet = 'Brief du ' + Utilities.formatDate(dateRef, FUSEAU, 'dd/MM/yyyy') +
                   (partiel ? ' (partiel : ' + traites + '/' + total + ' newsletters)' : '');
 
-    MailApp.sendEmail({
-      to: DESTINATAIRE,
-      subject: sujet,
-      htmlBody: html,
-      body: brut
-    });
-    Logger.log('Brief envoyé' + (partiel ? ' (partiel).' : '.'));
+    // Version anglaise (mail_en.gs) : un appel Gemini de plus. Sautée s'il
+    // reste trop peu de temps avant la limite des 6 minutes ; en cas d'échec,
+    // le mail part en français comme avant.
+    let briefEn = null;
+    if (LANGUE_MAIL === 'en' && data) {
+      const ecoule = Date.now() - debutSynthese;
+      if (ecoule < 180000) {
+        try {
+          briefEn = traduireMail_(data, 60000);
+        } catch (e) {
+          Logger.log('Traduction du mail en échec : ' + e);
+        }
+      } else {
+        Logger.log('Traduction du mail sautée : ' + Math.round(ecoule / 1000) + ' s déjà écoulées.');
+      }
+      if (!briefEn) Logger.log('Mail envoyé en français (repli).');
+    }
+
+    if (briefEn) {
+      MailApp.sendEmail({
+        to: DESTINATAIRE,
+        subject: 'Morning Brief — ' + dateLongueEn_(dateRef) +
+                 (partiel ? ' (partial: ' + traites + '/' + total + ' newsletters)' : ''),
+        htmlBody: construireHtmlEn_(briefEn, mails, dateRef),
+        body: texteBriefEn_(briefEn)
+      });
+    } else {
+      MailApp.sendEmail({
+        to: DESTINATAIRE,
+        subject: sujet,
+        htmlBody: html,
+        body: brut
+      });
+    }
+    Logger.log('Brief envoyé' + (briefEn ? ' en anglais' : '') + (partiel ? ' (partiel).' : '.'));
 
     fichier.setTrashed(true);
     Logger.log('Fichier d\'extraits supprimé : ' + nomFichier);
@@ -377,4 +429,40 @@ function synthetiserBrief() {
 
 function essaiSynthese() {
   synthetiserBrief();
+}
+
+
+// ============ RATTRAPAGE D'UN JOUR ANTÉRIEUR ============
+// Enchaîne extraction + synthèse pour dateISO ("AAAA-MM-JJ"), pour ne pas
+// avoir à appeler extraireNewsletters()/synthetiserBrief() à la main.
+// Refuse une date future. Le plafond de 50 fils Gmail est surveillé dans
+// recupererMails() (Code.js), qui loggue une alerte s'il est atteint — ce
+// log apparaîtra donc aussi pendant un rattrapage, sans recherche redondante.
+function rattraperJour(dateISO) {
+  if (typeof dateISO !== 'string') {
+    Logger.log('rattraperJour : dateISO doit être une chaîne "AAAA-MM-JJ".');
+    return;
+  }
+
+  const dateRef = new Date(dateISO + 'T12:00:00');
+  if (isNaN(dateRef.getTime())) {
+    Logger.log('rattraperJour : date invalide (' + dateISO + ').');
+    return;
+  }
+
+  const aujourdhui = Utilities.formatDate(new Date(), FUSEAU, 'yyyy-MM-dd');
+  const dateDemandee = Utilities.formatDate(dateRef, FUSEAU, 'yyyy-MM-dd');
+  if (dateDemandee > aujourdhui) {
+    Logger.log('rattraperJour : date future refusée (' + dateDemandee + ').');
+    return;
+  }
+
+  Logger.log('rattraperJour : rattrapage du ' + dateDemandee + ' — extraction puis synthèse.');
+  extraireNewsletters(dateDemandee);
+  synthetiserBrief(dateDemandee);
+}
+
+// TEMPORAIRE — à supprimer après test.
+function rattraper08() {
+  rattraperJour('2026-10-08');
 }
