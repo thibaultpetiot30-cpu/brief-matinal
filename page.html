@@ -13,6 +13,7 @@
     --papier: #ffffff;
     --fond:   #f2f1ee;
     --rouge:  #c8102e;
+    --hausse: #1a7f4b;
     --ambre:  #b26a00;
     --gris:   #6f6f6f;
     --filet:  #d8d6d1;
@@ -33,6 +34,7 @@
     --papier: #131313;
     --fond:   #0a0a0a;
     --rouge:  #ff4d6a;
+    --hausse: #4cc38a;
     --ambre:  #e0a038;
     --gris:   #8b8b8b;
     --filet:  #2e2e2e;
@@ -366,6 +368,11 @@
     font-size: 8px; font-weight: 600; border-radius: 2px;
   }
   .etiq .et-s { opacity: 0.72; font-style: italic; }
+  /* Cours : posé dans l'étiquette de l'entité, sans son cadre. */
+  .etiq .et-e .et-c { border: 0; padding: 0; margin-left: 2px; color: var(--gris); }
+  .etiq .et-e .et-c b { font-weight: 600; color: var(--encre); }
+  .etiq .et-e .et-c b.hausse, .att-mult.hausse, .ent-c-v.hausse { color: var(--hausse); }
+  .etiq .et-e .et-c b.baisse, .att-mult.baisse, .ent-c-v.baisse { color: var(--rouge); }
 
   /* ─── Analyse ──────────────────────────────────────────── */
 
@@ -1333,6 +1340,14 @@
   #encart .ent-x:hover { color: var(--rouge); }
   #encart p { margin: 0; }
   #encart .ent-role { margin-top: 9px; color: var(--texte2); }
+  #encart .ent-cours { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--filet); }
+  #encart .ent-c-h {
+    display: flex; justify-content: space-between; gap: 10px;
+    font-family: var(--data); font-size: 11px; color: var(--encre);
+  }
+  #encart .ent-c-m { margin-top: 3px; font-family: var(--data); font-size: 10px; color: var(--gris); }
+  #encart .ent-c-svg { display: block; width: 100%; height: 34px; margin-top: 6px; }
+  #encart .ent-c-svg polyline { fill: none; stroke: var(--encre); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
   #encart .ent-repere {
     margin-top: 11px; padding-top: 9px; border-top: 1px dotted var(--filet);
     font-family: var(--data); font-size: 11px; color: var(--gris); line-height: 1.6;
@@ -1642,6 +1657,16 @@
         d'entités — en particulier les moins installées — n'ont
         simplement pas de page.
       </div>
+      <div class="aide-i" id="aide-marches">
+        <b>Marchés du jour</b> — les plus fortes variations parmi les
+        sociétés cotées citées dans ce brief, en pourcentage sur la
+        séance. Le cours est relevé chaque soir après la clôture : le
+        matin, tu vois donc la dernière clôture connue, dont la date est
+        indiquée. Le fait qu'une société bouge le jour où elle est citée
+        ne prouve pas que l'information en est la cause. Les données
+        peuvent être différées, elles ne servent pas à prendre une
+        décision d'investissement. Un clic ramène au point du brief.
+      </div>
       <div class="aide-i" id="aide-activite">
         <b>Ce qui bouge</b> — pour les entités du brief classées en
         Intelligence artificielle ou Tech &amp; produits, l'écart entre
@@ -1793,6 +1818,11 @@
         <div class="bloc" id="blocActus" style="display:none">
           <div class="bloc-h"><h2 id="actuTitre" data-aide="actus">Ce qui monte</h2><span class="hint">Hacker News</span></div>
           <div class="bloc-c" id="actus"></div>
+        </div>
+
+        <div class="bloc" id="blocMarches" style="display:none">
+          <div class="bloc-h"><h2 data-aide="marches">Marchés du jour</h2><span class="hint">Cours</span></div>
+          <div class="bloc-c" id="marches"></div>
         </div>
 
         <div class="bloc" id="blocAttention" style="display:none">
@@ -2227,6 +2257,7 @@ function rendreBrief() {
   var intro = document.getElementById('briefIntro');
 
   rendreAnalyse(j);
+  rendreMarches(j);
   chargerLecture(d);
   marquerLu(d);
 
@@ -2316,6 +2347,7 @@ function rendreBrief() {
     });
   });
   chargerLogosSite(Object.keys(vues));
+  poserCours();
 
   construireSommaire();
   rendreTicker();
@@ -2418,6 +2450,180 @@ function rendreFils(sujets) {
   });
 
   bloc.style.display = 'block';
+}
+
+/* ─── Cours de bourse des entités du brief ────────────────────────── */
+
+var COURS = { tickers: {}, series: {} };
+var MARCHES = [];
+var COURS_ECART_MAX_JOURS = 5;   // au-delà, le cours ne décrit plus cette journée
+
+function chargerCours() {
+  if (typeof google === 'undefined' || !google.script || !google.script.run) return;
+  google.script.run
+    .withSuccessHandler(function (txt) {
+      var d = null;
+      try { d = JSON.parse(txt || 'null'); } catch (e) {}
+      if (!d || !d.tickers || !d.series) return;
+      COURS = d;
+      poserCours();
+      var date = document.getElementById('selDate').value;
+      rendreMarches(JOURS.filter(function (x) { return x.date === date; })[0]);
+    })
+    .withFailureHandler(function () {})
+    .chargerCours(CODE);
+}
+
+/* Même clé que cleBourse_ côté serveur. */
+function cleCours(nom) {
+  return String(nom || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+function nombreLocal(x, decimales) {
+  return Number(x).toLocaleString(LANGUE === 'en' ? 'en-US' : 'fr-FR', {
+    minimumFractionDigits: decimales, maximumFractionDigits: decimales
+  });
+}
+
+function dateCourte(iso) {
+  var m = String(iso).split('-');
+  return new Date(Number(m[0]), Number(m[1]) - 1, Number(m[2]))
+    .toLocaleDateString(LANGUE === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short' });
+}
+
+function texteVariation(v) {
+  return (v > 0 ? '+' : '') + nombreLocal(v, 1) + ' %';
+}
+
+function classeVariation(v) {
+  return v > 0 ? 'hausse' : (v < 0 ? 'baisse' : '');
+}
+
+/**
+ * Dernier cours connu à la date du brief. Une édition du matin précède la
+ * clôture du soir : elle montre donc la séance précédente, jamais une
+ * séance postérieure à sa propre date.
+ */
+function coursPour(entite, date) {
+  var ticker = COURS.tickers[cleCours(entite)];
+  if (!ticker || !date) return null;
+
+  var serie = COURS.series[ticker] || [];
+  var pt = null;
+  for (var i = serie.length - 1; i >= 0; i--) {
+    if (serie[i][0] <= date) { pt = serie[i]; break; }
+  }
+  if (!pt || pt[2] === '' || pt[2] === null) return null;
+
+  var ecart = (new Date(date) - new Date(pt[0])) / 86400000;
+  if (ecart > COURS_ECART_MAX_JOURS) return null;
+
+  return {
+    ticker: ticker,
+    symbole: ticker.split(':').pop(),
+    date: pt[0], prix: Number(pt[1]), variation: Number(pt[2]), devise: pt[3] || '',
+    serie: serie.filter(function (x) { return x[0] <= date; })
+  };
+}
+
+function legendeCours(c) {
+  return nombreLocal(c.prix, 2) + ' ' + c.devise + ' · ' +
+    fr_en('dernière séance connue : ', 'last known session: ') + dateCourte(c.date);
+}
+
+/** Ajoute le cours aux étiquettes déjà affichées. */
+function poserCours() {
+  var date = document.getElementById('selDate').value;
+  document.querySelectorAll('#brief .et-e').forEach(function (el) {
+    var ancien = el.querySelector('.et-c');
+    if (ancien) el.removeChild(ancien);
+
+    var c = coursPour(el.getAttribute('data-ent-nom'), date);
+    if (!c) return;
+
+    var s = document.createElement('span');
+    s.className = 'et-c';
+    s.title = legendeCours(c);
+    s.innerHTML = esc(c.symbole) + ' <b class="' + classeVariation(c.variation) + '">' +
+      esc(texteVariation(c.variation)) + '</b>';
+    el.appendChild(s);
+  });
+}
+
+/** Bloc du rail : les plus fortes variations parmi les entités du jour. */
+function rendreMarches(j) {
+  var bloc = document.getElementById('blocMarches');
+  var vus = {};
+  MARCHES = [];
+
+  if (j) {
+    (j.themes || []).forEach(function (th) {
+      (th.points || []).forEach(function (p) {
+        (p.entites || []).forEach(function (e) {
+          var c = coursPour(e, j.date);
+          if (!c || vus[c.ticker]) return;
+          vus[c.ticker] = 1;
+          c.entite = e;
+          MARCHES.push(c);
+        });
+      });
+    });
+  }
+
+  if (!MARCHES.length) { bloc.style.display = 'none'; return; }
+
+  MARCHES.sort(function (a, b) { return Math.abs(b.variation) - Math.abs(a.variation); });
+  MARCHES = MARCHES.slice(0, 6);
+
+  document.getElementById('marches').innerHTML = MARCHES.map(function (c, i) {
+    return '<div class="ech" data-i="' + i + '">' +
+      '<div class="att-h">' +
+        '<span class="ech-i">' + esc(c.entite) + '</span>' +
+        '<span class="att-mult ' + classeVariation(c.variation) + '">' +
+          esc(texteVariation(c.variation)) + '</span>' +
+      '</div>' +
+      '<div class="ech-m">' + esc(c.symbole) + ' · ' + esc(legendeCours(c)) + '</div>' +
+    '</div>';
+  }).join('');
+
+  document.getElementById('marches').querySelectorAll('.ech').forEach(function (x) {
+    x.addEventListener('click', function () {
+      var pt = pointPourEntite_(j, MARCHES[Number(x.dataset.i)].entite);
+      if (pt) allerAuTitre(pt.titre);
+    });
+  });
+
+  bloc.style.display = 'block';
+}
+
+/** Partie « cours » de la fiche de contexte ; vide si l'entité n'est pas cotée. */
+function coursEncart(nom) {
+  var c = coursPour(nom, document.getElementById('selDate').value);
+  if (!c) return '';
+
+  var courbe = '';
+  var valeurs = c.serie.slice(-30).map(function (x) { return Number(x[1]); });
+  if (valeurs.length >= 2) {
+    var min = Math.min.apply(null, valeurs);
+    var max = Math.max.apply(null, valeurs);
+    var pas = 100 / (valeurs.length - 1);
+    courbe = '<svg class="ent-c-svg" viewBox="0 0 100 30" preserveAspectRatio="none">' +
+      '<polyline points="' + valeurs.map(function (v, i) {
+        var y = max === min ? 15 : 28 - ((v - min) / (max - min)) * 26;
+        return (i * pas).toFixed(1) + ',' + y.toFixed(1);
+      }).join(' ') + '"></polyline></svg>';
+  }
+
+  return '<div class="ent-cours">' +
+    '<div class="ent-c-h"><span>' + esc(c.symbole) + ' · ' +
+      esc(nombreLocal(c.prix, 2)) + ' ' + esc(c.devise) + '</span>' +
+      '<span class="ent-c-v ' + classeVariation(c.variation) + '">' +
+      esc(texteVariation(c.variation)) + '</span></div>' +
+    courbe +
+    '<div class="ent-c-m">' + esc(fr_en('Dernière séance connue : ', 'Last known session: ') +
+      dateCourte(c.date)) + '</div></div>';
 }
 
 /* ─── Ce qui monte (Hacker News) ──────────────────────────────────── */
@@ -3823,7 +4029,7 @@ function ouvrirContexte(el) {
       var h = '<p>' + esc(d.definition) + '</p>';
       if (d.role)   h += '<p class="ent-role">' + esc(d.role) + '</p>';
       if (d.repere) h += '<p class="ent-repere">' + esc(d.repere) + '</p>';
-      afficherEncart(nom, h);
+      afficherEncart(nom, h + coursEncart(nom));
     })
     .withFailureHandler(function () {
       if (CTX_ACTIVE !== nom) return;
@@ -4503,6 +4709,8 @@ var DICO = {
   'Échéances': 'Deadlines',
   'Ce qui monte': "What's trending",
   "Ce qu'on cherche": 'What people are looking up',
+  'Marchés du jour': "Today's markets",
+  'Cours': 'Stocks',
   'Ce qui bouge': "What's moving",
   'Ce qui avance': 'What is moving',
   'Croiser les sources →': 'Cross-check the sources →',
@@ -4877,6 +5085,7 @@ function init(json) {
   chargerActus();
   chargerAttention();
   chargerActivite();
+  chargerCours();
   initEcoute();
   initAide();
   initSignature();

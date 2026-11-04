@@ -50,6 +50,10 @@ dans son propre déclencheur, sous try/catch.
   de clé), 50 candidats → recoupement avec les entités du brief du jour
   → 8 retenues ; cache Actus + une ligne meta par jour portant les
   entités sans écho.
+- **bourse.gs** — `resoudreTickers()` (entité → action, Gemini, onglet
+  Tickers, non-cotées mémorisées sous `'—'`), `coursDuJour()`
+  (GOOGLEFINANCE évaluée dans l'onglet brouillon CoursCalcul, historique
+  maison dans l'onglet Cours), `chargerCours()` pour le site.
 - **site.gs** — `doGet()`, `apiCharger()`, `chargerSujets()`,
   `codeOk_()`.
 - **page.html** — toute l'interface (HTML + CSS + JS), un seul fichier.
@@ -66,6 +70,8 @@ dans son propre déclencheur, sous try/catch.
 | 9h-10h | `lectureDuJour` | 1 (0 si une lecture existe déjà pour la date) |
 | 11h-12h | `traduireDuJour` | 1 (0 si déjà traduit) |
 | 12h-13h | `histoiresDuJour` | 0 — API Hacker News + lecture de l'archive du jour, pas de Gemini |
+| 14h-15h | `resoudreTickers` | 1 (0 si aucune entité neuve) |
+| 23h-minuit | `coursDuJour` | 0 — GOOGLEFINANCE uniquement |
 | Lundi 10h-11h | `verdictsHebdo` | 1/semaine (sauté si < 2 archives dans la fenêtre ou < 3 objections) |
 
 `briefMatinal` n'a pas de déclencheur. `contexteEntite` et
@@ -74,7 +80,8 @@ dans son propre déclencheur, sous try/catch.
 
 Modèles : `gemini-3.5-flash-lite` (extraction, contexte) ;
 `gemini-3.6-flash` (synthèse, analyse, **sujets**, lecture, verdicts,
-traduction). Rien le soir : le quota du lendemain matin en dépend.
+traduction). Rien le soir côté Gemini : le quota du lendemain matin en
+dépend (`coursDuJour` tourne à 23h, mais sans Gemini).
 
 ## Propriétés du script
 
@@ -129,6 +136,8 @@ rouge ouvrant une fiche de contexte ; étiquettes d'entités avec logos ;
 recherche plein texte ; favoris en cartes dépliables ; compteur
 d'éditions non lues ; navigation clavier ←/→ entre journées avec
 encart flottant (IntersectionObserver, rechargement différé de 250 ms) ;
+cours des sociétés citées (étiquettes, bloc « Marchés du jour », courbe
+dans la fiche de contexte, dernière séance connue à la date du brief) ;
 échéances en aperçu (5 max, groupées par horizon, délais relatifs,
 lien vers le calendrier — grille de 18 mois glissants côté site, alors
 que le serveur ne crée jamais d'événement au-delà de 400 jours,
@@ -180,6 +189,9 @@ Piège récurrent : `t` est le nom de la fonction de traduction
 page servie au public : toute modification de `page.html` ou d'une
 fonction appelée par le site exige en plus un déploiement (crayon →
 Version : nouvelle).
+Google interdit de lire l'historique GOOGLEFINANCE depuis Apps Script
+(#N/A) : seul le cours du moment est lisible, d'où l'historique maison
+de l'onglet Cours, daté par `tradetime` et non par le jour du relevé.
 Recouper un titre avec une entité par sous-chaîne (`indexOf`) fait
 remonter des faux positifs (« IA » trouvé dans « social ») : comparer
 par mot entier (bornes `[^a-z0-9]` autour du motif), pas par simple
