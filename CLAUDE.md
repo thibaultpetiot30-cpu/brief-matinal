@@ -54,6 +54,11 @@ dans son propre déclencheur, sous try/catch.
   Tickers, non-cotées mémorisées sous `'—'`), `coursDuJour()`
   (GOOGLEFINANCE évaluée dans l'onglet brouillon CoursCalcul, historique
   maison dans l'onglet Cours), `chargerCours()` pour le site.
+- **etf.gs** — `chargerETF()` à la demande depuis le site : cotations
+  des ETF de `ETF_SUIVIS` (symboles Yahoo, ex. `CW8.PA`) via l'API
+  chart de Yahoo Finance (sans clé, `UrlFetchApp.fetchAll`), cache
+  2 min (CacheService, clé `etf_direct`, échecs non cachés), mini-série
+  de 48 points ; `testerETF()` à lancer à la main pour vérifier.
 - **site.gs** — `doGet()`, `apiCharger()`, `chargerSujets()`,
   `codeOk_()`.
 - **page.html** — toute l'interface (HTML + CSS + JS), un seul fichier.
@@ -101,7 +106,7 @@ Mac.
 `clasp push` seul suffit pour tout module serveur (.gs) : les
 déclencheurs exécutent toujours le code Head. Il ne suffit **pas** dès
 que `page.html` ou une fonction appelée depuis le site (`site.gs`,
-`chargerActus`, `chargerLogos`, `chargerLecture`, `contexteEntite`,
+`chargerActus`, `chargerLogos`, `chargerLecture`, `chargerETF`, `contexteEntite`,
 etc.) change : le site tourne sur la version déployée, pas sur le
 Head. Dans ce cas, après `clasp push` : crayon → Version : nouvelle,
 sinon les visiteurs continuent de voir l'ancienne page.

@@ -2379,6 +2379,93 @@
     .theme-nom { font-size: 22px; }
   }
 
+  /* ═══ Bandeau « Mes ETF » — pastilles sombres façon Bloomberg ═══ */
+
+  .cotes {
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 22px; padding: 10px 12px 10px 16px;
+    border-radius: var(--r); border: 1px solid var(--verre-bord);
+    background: var(--verre);
+    -webkit-backdrop-filter: blur(22px) saturate(1.7);
+            backdrop-filter: blur(22px) saturate(1.7);
+    box-shadow: var(--verre-reflet), var(--ombre);
+  }
+  body:not(.sombre) .cotes { outline: 1px solid rgba(16, 24, 40, 0.05); outline-offset: -1px; }
+
+  .cotes-lab { flex: 0 0 auto; display: flex; flex-direction: column; gap: 3px; padding-right: 6px; }
+  .cotes-t { font-family: var(--display); font-weight: 700; font-size: 14px; letter-spacing: -0.01em; white-space: nowrap; }
+  .cotes-etat {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.05em; color: var(--gris); white-space: nowrap;
+  }
+  .cotes-etat::before {
+    content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--gris);
+  }
+  .cotes-etat.direct { color: var(--rouge); }
+  .cotes-etat.direct::before { background: var(--rouge); animation: pouls 2.4s ease-in-out infinite; }
+
+  /* La piste défile seule : la page, elle, ne déborde jamais. */
+  .cotes-piste {
+    flex: 1 1 auto; min-width: 0; display: flex; gap: 8px;
+    overflow-x: auto; scroll-snap-type: x proximity; scroll-behavior: smooth;
+    scrollbar-width: none; padding: 2px;
+    -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent);
+            mask-image: linear-gradient(90deg, #000 92%, transparent);
+  }
+  .cotes-piste::-webkit-scrollbar { display: none; }
+
+  .cote {
+    flex: 0 0 auto; scroll-snap-align: start;
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 8px 12px; border-radius: 9px;
+    background: #0d1117; color: #f2f4f7;
+    border: 1px solid #0d1117;
+    font-family: var(--mono); font-size: 13px; white-space: nowrap;
+    cursor: default;
+    transition: transform 0.2s var(--doux), box-shadow 0.2s ease, background 0.6s ease;
+  }
+  body.sombre .cote { background: #161b24; border-color: #232a36; }
+  .cote:hover { transform: translateY(-2px); box-shadow: 0 10px 22px -10px rgba(7, 10, 18, 0.6); }
+  .cote-s { font-family: var(--display); font-weight: 700; font-size: 13.5px; letter-spacing: -0.005em; }
+  .cote-p { font-variant-numeric: tabular-nums; color: #d5dae3; }
+  .cote-v { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cote-v.hausse { color: #3ccf7f; }
+  .cote-v.baisse { color: #ff5a64; }
+  .cote-v.nul { color: #9aa3b2; }
+  .cote-g { width: 52px; height: 20px; display: block; overflow: visible; }
+  .cote-g .ligne { fill: none; stroke-width: 1.4; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  .cote-g .veille { stroke: rgba(255, 255, 255, 0.28); stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
+  .cote-g.hausse .ligne { stroke: #3ccf7f; }
+  .cote-g.baisse .ligne { stroke: #ff5a64; }
+
+  /* Un cours qui bouge clignote une fois, comme sur un terminal. */
+  .cote.flash-h { background: #13432c; }
+  .cote.flash-b { background: #4a1a1f; }
+
+  .cotes-fl {
+    flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%;
+    border: 1px solid var(--filet); background: var(--papier); color: var(--texte2);
+    font-size: 17px; line-height: 1; cursor: pointer; padding: 0 0 2px;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .cotes-fl:hover { background: var(--fond); color: var(--encre); }
+
+  @media (max-width: 900px) {
+    .cotes { padding: 10px 10px 10px 12px; gap: 8px; }
+    .cotes-fl { display: none; }
+    .cote { padding: 7px 10px; gap: 7px; font-size: 12px; }
+    .cote-g { width: 40px; }
+  }
+  @media (max-width: 560px) {
+    .cotes-t { font-size: 12.5px; }
+    .cote-g { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cotes-etat.direct::before { animation: none; }
+    .cote { transition: none; }
+  }
+
 </style>
 </head>
 <body>
@@ -2650,6 +2737,18 @@
 
 <div class="wrap">
   <div id="app" style="display:none">
+
+    <!-- Bandeau des ETF suivis (etf.gs), façon « Top Securities » de Bloomberg.
+         Masqué tant qu'aucune cotation n'est arrivée. -->
+    <div class="cotes" id="cotes" style="display:none">
+      <div class="cotes-lab">
+        <span class="cotes-etat" id="cotesEtat"></span>
+        <span class="cotes-t" id="cotesT">Mes ETF</span>
+      </div>
+      <button class="cotes-fl" id="cotesG" title="←">‹</button>
+      <div class="cotes-piste" id="cotesPiste"></div>
+      <button class="cotes-fl" id="cotesD" title="→">›</button>
+    </div>
 
     <div class="stats" id="stats"></div>
 
@@ -6011,6 +6110,7 @@ function init(json) {
   chargerAttention();
   chargerActivite();
   chargerCours();
+  initETF();
   initEcoute();
   initAide();
   initSignature();
@@ -6159,6 +6259,133 @@ if (typeof google !== 'undefined' && google.script && google.script.run) {
       }]
     }
   }]));
+}
+
+/* ─── Mes ETF : cotations en direct (etf.gs) ──────────────────────── */
+/* Bandeau façon « Top Securities » de Bloomberg. Rafraîchi toutes les
+   2 minutes tant que l'onglet est visible (le serveur garde lui-même
+   son relevé 2 minutes en cache). Sans cotation, il reste masqué. */
+
+// Déclarées sans valeur : init() peut tourner avant que le script
+// n'atteigne cette ligne, une affectation ici écraserait l'état déjà posé.
+var ETF, ETF_PREC, ETF_MINUTERIE;
+
+function chargerETFSite() {
+  if (typeof google === 'undefined' || !google.script || !google.script.run) {
+    // Prévisualisation hors ligne : jeu d'essai éventuel.
+    if (window.ETF_ESSAI) { ETF = window.ETF_ESSAI; rendreETF(); }
+    return;
+  }
+  google.script.run
+    .withSuccessHandler(function (txt) {
+      var d = null;
+      try { d = JSON.parse(txt || 'null'); } catch (e) {}
+      if (!d || !d.lignes || !d.lignes.length) return;
+      ETF = d;
+      rendreETF();
+    })
+    .withFailureHandler(function () {})
+    .chargerETF(CODE);
+}
+
+function nombreETF_(x, dec) {
+  return Number(x).toLocaleString(LANGUE === 'en' ? 'en-US' : 'fr-FR',
+    { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+
+/* Mini-courbe de la séance, avec la clôture de la veille en pointillé. */
+function courbeETF_(serie, veille, sens) {
+  if (!serie || serie.length < 2) return '';
+  var vals = serie.slice();
+  if (veille) vals.push(veille);
+  var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+  var e = (max - min) || 1, L = 52, H = 20;
+  var y = function (v) { return (H - 1 - (v - min) / e * (H - 2)).toFixed(1); };
+  var pts = serie.map(function (v, k) {
+    return (k / (serie.length - 1) * L).toFixed(1) + ',' + y(v);
+  }).join(' ');
+  return '<svg class="cote-g ' + sens + '" viewBox="0 0 ' + L + ' ' + H +
+    '" preserveAspectRatio="none" aria-hidden="true">' +
+    (veille ? '<line class="veille" x1="0" x2="' + L + '" y1="' + y(veille) +
+              '" y2="' + y(veille) + '"/>' : '') +
+    '<polyline class="ligne" points="' + pts + '"/></svg>';
+}
+
+function rendreETF() {
+  if (!ETF || !ETF.lignes || !ETF.lignes.length) return;
+  if (!ETF_PREC) ETF_PREC = {};
+  var bloc = document.getElementById('cotes');
+  var piste = document.getElementById('cotesPiste');
+  var garde = piste.scrollLeft;
+
+  piste.innerHTML = ETF.lignes.map(function (l) {
+    var v = l['var'];
+    var sens = (v === null || v === undefined) ? 'nul'
+             : (v > 0.005 ? 'hausse' : (v < -0.005 ? 'baisse' : 'nul'));
+    var fleche = sens === 'hausse' ? '▲' : (sens === 'baisse' ? '▼' : '■');
+    return '<div class="cote" data-s="' + esc(l.s) + '" title="' +
+             esc((l.nomLong || l.nom) + (l.devise ? ' · ' + l.devise : '')) + '">' +
+           '<span class="cote-s">' + esc(String(l.s).split('.')[0]) + '</span>' +
+           courbeETF_(l.serie, l.veille, sens) +
+           '<span class="cote-p">' + nombreETF_(l.px, 2) + '</span>' +
+           '<span class="cote-v ' + sens + '">' + fleche + ' ' +
+             ((v === null || v === undefined) ? '—' : nombreETF_(Math.abs(v), 2) + ' %') +
+           '</span></div>';
+  }).join('');
+  piste.scrollLeft = garde;
+
+  // Un cours qui a bougé depuis le relevé précédent clignote une fois.
+  ETF.lignes.forEach(function (l) {
+    var avant = ETF_PREC[l.s];
+    if (avant !== undefined && avant !== l.px) {
+      var el = piste.querySelector('[data-s="' + l.s + '"]');
+      if (el) {
+        el.classList.add(l.px > avant ? 'flash-h' : 'flash-b');
+        setTimeout(function () { el.classList.remove('flash-h', 'flash-b'); }, 900);
+      }
+    }
+    ETF_PREC[l.s] = l.px;
+  });
+
+  // « En direct » si une cotation date de moins de 30 minutes.
+  var derniere = Math.max.apply(null, ETF.lignes.map(function (l) { return l.heure || 0; }));
+  var direct = derniere && (Date.now() - derniere) < 30 * 60 * 1000;
+  var loc = LANGUE === 'en' ? 'en-GB' : 'fr-FR';
+  var quand = '';
+  if (derniere) {
+    var dt = new Date(derniere);
+    quand = dt.toDateString() === new Date().toDateString()
+      ? dt.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })
+      : dt.toLocaleDateString(loc, { day: 'numeric', month: 'short' });
+  }
+  var etat = document.getElementById('cotesEtat');
+  etat.classList.toggle('direct', !!direct);
+  etat.textContent = direct ? fr_en('En direct', 'Live') : fr_en('Clôture ', 'Close ') + quand;
+  etat.title = fr_en('Source Yahoo Finance · cours parfois différés de 15 min',
+                     'Source Yahoo Finance · quotes may be delayed 15 min');
+  document.getElementById('cotesT').textContent = fr_en('Mes ETF', 'My ETFs');
+  bloc.style.display = '';
+}
+
+function initETF() {
+  try {
+    chargerETFSite();
+    if (ETF_MINUTERIE) clearInterval(ETF_MINUTERIE);
+    ETF_MINUTERIE = setInterval(function () {
+      if (!document.hidden) chargerETFSite();
+    }, 120000);
+    // De retour sur l'onglet : relevé immédiat plutôt que d'attendre.
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) chargerETFSite();
+    });
+    var piste = document.getElementById('cotesPiste');
+    document.getElementById('cotesG').addEventListener('click', function () {
+      piste.scrollBy({ left: -piste.clientWidth * 0.8 });
+    });
+    document.getElementById('cotesD').addEventListener('click', function () {
+      piste.scrollBy({ left: piste.clientWidth * 0.8 });
+    });
+  } catch (e) {}
 }
 
 /* ─── Vision 2 : apparition au défilement ─────────────────────────── */
