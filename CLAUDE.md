@@ -106,7 +106,7 @@ Mac.
 `clasp push` seul suffit pour tout module serveur (.gs) : les
 déclencheurs exécutent toujours le code Head. Il ne suffit **pas** dès
 que `page.html` ou une fonction appelée depuis le site (`site.gs`,
-`chargerActus`, `chargerLogos`, `chargerLecture`, `chargerETF`, `contexteEntite`,
+`chargerActus`, `chargerLogos`, `chargerLecture`, `chargerLectures`, `chargerETF`, `contexteEntite`,
 etc.) change : le site tourne sur la version déployée, pas sur le
 Head. Dans ce cas, après `clasp push` : crayon → Version : nouvelle,
 sinon les visiteurs continuent de voir l'ancienne page.

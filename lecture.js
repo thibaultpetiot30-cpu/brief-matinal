@@ -230,6 +230,32 @@ function chargerLecture(date, code) {
   }
 }
 
+/**
+ * Toutes les lectures déjà proposées, pour la bibliothèque du site.
+ * Version allégée (sans résumé ni points) : la fiche complète d'un
+ * jour reste servie par chargerLecture(). Plus récente en premier.
+ * Appelée par le site : toute modification exige un déploiement.
+ */
+function chargerLectures(code) {
+  try {
+    if (!codeOk_(code)) return JSON.stringify([]);
+    var liste = toutesLectures_()
+      .filter(function (l) { return l.date && l.titre; })
+      .map(function (l) {
+        return {
+          date: l.date, titre: String(l.titre), auteur: String(l.auteur || ''),
+          annee: l.annee ? String(l.annee) : '', domaine: String(l.domaine || ''),
+          couverture: l.couverture || ''
+        };
+      });
+    liste.sort(function (a, b) { return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0); });
+    return JSON.stringify(liste);
+  } catch (e) {
+    Logger.log('chargerLectures : ' + e);
+    return JSON.stringify([]);
+  }
+}
+
 /*** ---------- Rattrapage manuel ---------- ***/
 
 /** Comble les jours sans lecture, du plus ancien au plus récent. */

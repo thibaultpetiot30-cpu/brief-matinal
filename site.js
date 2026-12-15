@@ -142,3 +142,17 @@ function codeOk_(code) {
   if (!attendu) return true;
   return String(code || '').trim() === String(attendu).trim();
 }
+
+/**
+ * Adresse publique du site (URL /exec du déploiement). Le logo du site
+ * s'en sert pour recharger la page entière : la page vit dans un cadre
+ * servi par Google, un simple location.reload() ne rechargerait que lui.
+ * Rien de confidentiel : c'est l'adresse que le visiteur a déjà ouverte.
+ */
+function urlSite() {
+  try {
+    return ScriptApp.getService().getUrl() || '';
+  } catch (e) {
+    return '';
+  }
+}

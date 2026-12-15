@@ -2510,13 +2510,89 @@
     .cote { transition: none; }
   }
 
+  /* ═══ Bibliothèque des lectures ═══ */
+
+  .lect-biblio {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    width: 100%; margin-top: 26px; padding: 15px 18px;
+    border: 1px solid var(--encre); background: transparent; color: var(--encre);
+    font-family: var(--mono); font-size: 12px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.06em; cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .lect-biblio span { font-size: 15px; transition: transform 0.2s var(--doux); }
+  .lect-biblio:hover { background: var(--encre); color: var(--papier); }
+  .lect-biblio:hover span { transform: translateX(4px); }
+
+  .biblio-w { max-width: 1180px; }
+  .biblio-n {
+    font-family: var(--mono); font-size: 11.5px; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--gris);
+    padding-bottom: 16px; border-bottom: 1px solid var(--filet2);
+  }
+  .biblio-g {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 30px 22px; padding-top: 22px;
+  }
+  .biblio-e {
+    display: flex; flex-direction: column; gap: 6px; text-align: left;
+    background: none; border: 0; padding: 0; color: var(--encre);
+    font: inherit; cursor: pointer;
+  }
+  .biblio-e.hors { cursor: default; opacity: 0.55; }
+  .biblio-c {
+    position: relative; display: block; aspect-ratio: 2 / 3; overflow: hidden;
+    background: var(--fond); border: 1px solid var(--filet);
+    margin-bottom: 6px;
+    transition: transform 0.25s var(--doux), box-shadow 0.25s ease, border-color 0.2s ease;
+  }
+  .biblio-c img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* Sans couverture : le titre composé sur une page de garde. */
+  .biblio-cv {
+    display: none; position: absolute; inset: 0; padding: 14px;
+    font-family: var(--serif); font-size: 19px; line-height: 1.15; color: var(--encre);
+    background: linear-gradient(160deg, var(--teinte), var(--fond));
+    border-top: 3px solid var(--jaune);
+  }
+  .biblio-c.sans .biblio-cv { display: block; }
+  .biblio-e:not(.hors):hover .biblio-c {
+    transform: translateY(-4px); border-color: var(--encre);
+    box-shadow: 0 16px 30px -16px rgba(16, 24, 40, 0.55);
+  }
+  .biblio-d {
+    font-family: var(--mono); font-size: 10.5px; color: var(--jaune-t);
+    text-transform: uppercase; letter-spacing: 0.04em;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .biblio-t { font-family: var(--display); font-weight: 700; font-size: 14.5px; line-height: 1.25; letter-spacing: -0.015em; }
+  .biblio-a { font-size: 13px; color: var(--gris); line-height: 1.35; }
+  .biblio-e:not(.hors):hover .biblio-t { color: var(--rouge); }
+
+  @media (max-width: 1100px) { .biblio-g { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 900px)  { .biblio-g { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 14px; } }
+  @media (max-width: 560px)  { .biblio-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* Le logo est un lien : il recharge le site. */
+  a.wordmark { display: inline-block; text-decoration: none; cursor: pointer; transition: opacity 0.2s ease; }
+  a.wordmark:hover { opacity: 0.82; }
+  a.wordmark:focus-visible { outline: 2px solid var(--jaune); outline-offset: 4px; }
+
+  /* ═══ Angles droits partout ═══
+     Aucun contour arrondi : cartes, boutons, pastilles, fenêtres, images.
+     Seuls les petits points indicateurs restent ronds (ce ne sont pas
+     des contours). */
+  *, *::before, *::after { border-radius: 0 !important; }
+  .neuf, .cotes-etat::before, .tk.maj .tk-p, .cal-pt, .frise-e::before {
+    border-radius: 50% !important;
+  }
+
 </style>
 </head>
 <body>
 
 <div class="masthead">
   <div class="masthead-in">
-    <div class="wordmark">BRIEF<span>.</span>MATINAL</div>
+    <a class="wordmark" id="wordmark" href="#" target="_top" title="Brief matinal">BRIEF<span>.</span>MATINAL</a>
     <div class="masthead-meta" id="meta">Chargement</div>
   </div>
 </div>
@@ -2982,6 +3058,19 @@
           </div>
           <div id="crTableau" style="display:none"></div>
         </div>
+      </div>
+    </div>
+
+    <!-- Bibliothèque : toutes les lectures déjà proposées (lecture.gs, chargerLectures). -->
+    <div class="fil-f" id="biblioF">
+      <div class="filw biblio-w">
+        <div class="filw-h">
+          <button class="filw-x" id="biblioX">&times;</button>
+          <div class="filw-lab" id="biblioLab">Lecture du jour</div>
+          <h2 class="filw-t" id="biblioT">Bibliothèque</h2>
+          <div class="biblio-n" id="biblioN"></div>
+        </div>
+        <div class="filw-c"><div class="biblio-g" id="biblioG"></div></div>
       </div>
     </div>
 
@@ -4898,10 +4987,114 @@ function rendreLecture(l) {
                  '<div class="lect-el">' + esc(e.lecture) + '</div></div>';
         }).join('')
       : '<div class="vide">' + t('Aucun point de liaison') + '</div>') +
-    '</div></div></div>';
+    '</div></div>' +
+    '<button class="lect-biblio" id="lectBiblio">' +
+      fr_en('Toutes les lectures déjà proposées', 'All past readings') +
+      ' <span>→</span></button>' +
+    '</div>';
 
   document.getElementById('lectC').innerHTML = g;
+  document.getElementById('lectBiblio').addEventListener('click', ouvrirBiblio);
   bloc.classList.add('on');
+
+  // Arrivée depuis la bibliothèque : on déplie la lecture et on s'y rend.
+  if (LECT_A_OUVRIR && LECT_A_OUVRIR === document.getElementById('selDate').value) {
+    LECT_A_OUVRIR = null;
+    if (!bloc.classList.contains('ouv')) basculerLecture();
+    setTimeout(function () { bloc.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
+  }
+}
+
+/* ─── Bibliothèque des lectures ───────────────────────────────────── */
+/* Grille de 5 colonnes, de la plus récente à la plus ancienne. Un clic
+   sur un livre ouvre le brief de son jour, lecture dépliée. */
+
+var BIBLIO, LECT_A_OUVRIR;
+
+function ouvrirBiblio() {
+  document.getElementById('biblioLab').textContent = fr_en('Lecture du jour', 'Reading of the day');
+  document.getElementById('biblioT').textContent = fr_en('Bibliothèque', 'Library');
+  document.getElementById('biblioF').classList.add('on');
+  document.body.style.overflow = 'hidden';
+
+  if (BIBLIO) { rendreBiblio(); return; }
+  document.getElementById('biblioN').textContent = '';
+  document.getElementById('biblioG').innerHTML =
+    '<div class="vide">' + fr_en('Chargement de la bibliothèque…', 'Loading library…') + '</div>';
+
+  if (typeof google === 'undefined' || !google.script || !google.script.run) {
+    BIBLIO = window.LECTURES_ESSAI || [];
+    rendreBiblio();
+    return;
+  }
+  google.script.run
+    .withSuccessHandler(function (txt) {
+      var d = [];
+      try { d = JSON.parse(txt || '[]'); } catch (e) {}
+      BIBLIO = Array.isArray(d) ? d : [];
+      rendreBiblio();
+    })
+    .withFailureHandler(function () {
+      document.getElementById('biblioG').innerHTML =
+        '<div class="vide">' + fr_en('Bibliothèque indisponible', 'Library unavailable') + '</div>';
+    })
+    .chargerLectures(CODE);
+}
+
+function fermerBiblio() {
+  var f = document.getElementById('biblioF');
+  if (!f.classList.contains('on')) return;
+  f.classList.remove('on');
+  document.body.style.overflow = '';
+}
+
+function rendreBiblio() {
+  var liste = BIBLIO || [];
+  document.getElementById('biblioN').textContent = liste.length +
+    fr_en(liste.length > 1 ? ' livres proposés' : ' livre proposé',
+          liste.length > 1 ? ' books suggested' : ' book suggested');
+
+  if (!liste.length) {
+    document.getElementById('biblioG').innerHTML =
+      '<div class="vide">' + fr_en('Aucune lecture pour l\'instant', 'No reading yet') + '</div>';
+    return;
+  }
+
+  var dispo = {};
+  JOURS.forEach(function (j) { dispo[j.date] = 1; });
+
+  document.getElementById('biblioG').innerHTML = liste.map(function (l) {
+    var couv = l.couverture
+      ? '<img src="' + esc(l.couverture) + '" alt="" loading="lazy" ' +
+        'onerror="this.parentNode.classList.add(\'sans\');this.remove()">'
+      : '';
+    return '<button class="biblio-e' + (dispo[l.date] ? '' : ' hors') + '" data-d="' + esc(l.date) + '"' +
+             (dispo[l.date] ? '' : ' disabled') + '>' +
+             '<span class="biblio-c' + (couv ? '' : ' sans') + '">' + couv +
+               '<span class="biblio-cv">' + esc(l.titre) + '</span></span>' +
+             '<span class="biblio-d">' + esc(l.date) + (l.domaine ? ' · ' + esc(l.domaine) : '') + '</span>' +
+             '<span class="biblio-t">' + esc(l.titre) + '</span>' +
+             '<span class="biblio-a">' + esc(l.auteur) + (l.annee ? ', ' + esc(l.annee) : '') + '</span>' +
+           '</button>';
+  }).join('');
+
+  document.querySelectorAll('#biblioG .biblio-e:not(.hors)').forEach(function (b) {
+    b.addEventListener('click', function () {
+      fermerBiblio();
+      LECT_A_OUVRIR = b.dataset.d;
+      allerA(b.dataset.d);
+    });
+  });
+}
+
+function initBiblio() {
+  document.getElementById('biblioX').addEventListener('click', fermerBiblio);
+  document.getElementById('biblioF').addEventListener('click', function (ev) {
+    if (ev.target.id === 'biblioF') fermerBiblio();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') fermerBiblio();
+  });
 }
 
 /* La hauteur du corps est mesurée à l'ouverture : max-height ne s'anime
@@ -6180,6 +6373,7 @@ function init(json) {
   initFil();
   initActusFenetre();
   initCroiserFenetre();
+  initBiblio();
 
     window.addEventListener('scroll', function () {
     majProgression();
@@ -6445,6 +6639,39 @@ function initETF() {
     });
   } catch (e) {}
 }
+
+/* ─── Logo : recharger le site comme à l'ouverture ────────────────── */
+/* La page vit dans un cadre servi par Google : location.reload() ne
+   rechargerait que ce cadre. Le logo devient donc un vrai lien vers
+   l'adresse /exec du site (urlSite, site.gs), ouvert en _top. Le code
+   d'accès étant mémorisé, la porte ne se représente pas. Si l'adresse
+   n'arrive pas, le clic remet la page à zéro sur place. */
+(function () {
+  try {
+    var logo = document.getElementById('wordmark');
+    if (!logo) return;
+
+    logo.addEventListener('click', function (ev) {
+      if (logo.getAttribute('href') && logo.getAttribute('href') !== '#') return;
+      ev.preventDefault();
+      try {
+        if (!JOURS.length) return;
+        document.getElementById('selCat').value = '';
+        document.getElementById('selImp').value = '0';
+        document.getElementById('selDate').value = JOURS[0].date;
+        rendreBrief();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (e) {}
+    });
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      google.script.run
+        .withSuccessHandler(function (url) { if (url) logo.setAttribute('href', url); })
+        .withFailureHandler(function () {})
+        .urlSite();
+    }
+  } catch (e) {}
+})();
 
 /* ─── Vision 2 : apparition au défilement ─────────────────────────── */
 /* Les cartes (thèmes, chiffres, blocs du rail) glissent en place quand
