@@ -1965,6 +1965,8 @@
   }
   .spark div:hover { background: var(--rouge); opacity: 1; transform: scaleY(1.04); }
   .spark-x { font-size: 11px; }
+  .spark { overflow: hidden; }
+  .spark div { min-width: 1px; }
 
   .row { grid-template-columns: 1fr 74px 30px; padding: 6px 0; }
   .row-l { font-family: var(--display); font-size: 13px; }
@@ -3310,6 +3312,10 @@ function rendreStats() {
     return '<div style="height:' + Math.round(n / maxJ * 100) + '%" title="' +
            esc(j.date) + ' — ' + n + '" data-d="' + esc(j.date) + '"></div>';
   }).join('');
+  // L'espace entre barres s'adapte à leur nombre : avec 3 px fixes,
+  // 107 jours prenaient plus de place que le bloc et les barres tombaient à 0 px.
+  document.getElementById('spark').style.gap =
+    ordre.length > 90 ? '0px' : (ordre.length > 30 ? '1px' : '');
   document.getElementById('spark').querySelectorAll('div').forEach(function (b) {
     b.addEventListener('click', function () { allerA(b.dataset.d); });
   });
