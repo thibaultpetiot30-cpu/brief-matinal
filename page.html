@@ -2191,6 +2191,99 @@
     .hero-b { bottom: 10px; left: 10px; width: auto; font-size: 11px; letter-spacing: 0.02em; padding: 7px 12px; }
   }
 
+  /* ═══ Vision 2.1 — verre, profondeur, mouvements au défilement ═══ */
+
+  :root {
+    --verre:       color-mix(in srgb, var(--papier) 58%, transparent);
+    --verre-bord:  rgba(255, 255, 255, 0.75);
+    --verre-reflet: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+  body.sombre {
+    --verre:       color-mix(in srgb, var(--papier) 55%, transparent);
+    --verre-bord:  rgba(255, 255, 255, 0.07);
+    --verre-reflet: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  /* Ambiance : deux lueurs fixes derrière la page. Sans elles, le verre
+     n'aurait rien à flouter. */
+  body::before {
+    content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(42vw 42vw at 92% 18%, color-mix(in srgb, var(--indigo) 13%, transparent), transparent 70%),
+      radial-gradient(36vw 36vw at 4% 62%, color-mix(in srgb, var(--rouge) 9%, transparent), transparent 70%),
+      radial-gradient(30vw 30vw at 70% 100%, color-mix(in srgb, var(--indigo) 8%, transparent), transparent 70%);
+  }
+
+  /* Le verre : tuiles de chiffres et cartes du rail. La colonne de
+     lecture reste opaque — on lit mieux sur un fond plein. */
+  .stat, .cols > div:last-child > .bloc {
+    background: var(--verre);
+    -webkit-backdrop-filter: blur(22px) saturate(1.7);
+            backdrop-filter: blur(22px) saturate(1.7);
+    border: 1px solid var(--verre-bord);
+    box-shadow: var(--verre-reflet), var(--ombre);
+  }
+  .cols > div:last-child > .bloc .bloc-h { border-bottom-color: color-mix(in srgb, var(--filet) 55%, transparent); }
+  .bloc-h .hint {
+    background: color-mix(in srgb, var(--fond) 60%, transparent);
+    border: 1px solid color-mix(in srgb, var(--filet) 60%, transparent);
+  }
+  .theme { background: color-mix(in srgb, var(--papier) 94%, transparent); }
+  body:not(.sombre) .stat, body:not(.sombre) .cols > div:last-child > .bloc {
+    outline: 1px solid rgba(16, 24, 40, 0.05); outline-offset: -1px;
+  }
+
+  /* La barre se détache en capsule flottante une fois l'en-tête passé. */
+  .barre { transition: top 0.35s var(--doux), border-radius 0.35s var(--doux),
+                       box-shadow 0.35s ease, background 0.35s ease; }
+  @media (min-width: 901px) {
+    .barre.flotte {
+      top: 10px; margin: 0 auto; width: min(1240px, calc(100% - 32px));
+      border-radius: 20px; border: 1px solid var(--verre-bord);
+      background: var(--verre);
+      box-shadow: var(--verre-reflet), 0 14px 40px -18px rgba(16, 24, 40, 0.35);
+    }
+    .barre.flotte .barre-in { padding: 0 14px 0 18px; }
+    #blocSom { top: 84px; }
+    .navj { top: 84px; }
+  }
+  /* Trait de lecture, au bas de la barre. */
+  .v2-prog {
+    position: absolute; left: 0; bottom: -1px; height: 2px; width: 100%;
+    transform-origin: left; transform: scaleX(0);
+    background: linear-gradient(90deg, var(--indigo), var(--rouge));
+    pointer-events: none;
+  }
+  .barre.flotte .v2-prog { left: 18px; right: 18px; width: auto; border-radius: 2px; }
+
+  /* Profondeur : l'image de tête a un peu de marge pour glisser. */
+  .hero img:not(.contenu) { scale: 1.1; will-change: translate; }
+  .masthead-in { will-change: opacity, translate; }
+
+  /* Apparitions : chaque information sort d'un léger flou, les titres
+     de thème se dévoilent par le bas. */
+  html.anim .rv {
+    transition: opacity 0.8s var(--doux), transform 0.8s var(--doux),
+                filter 0.8s var(--doux), clip-path 0.9s var(--doux),
+                translate 0.9s var(--doux),
+                background 0.2s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+  }
+  html.anim .point.rv { transform: translateY(12px); filter: blur(5px); }
+  html.anim .point.rv.vu { transform: none; filter: none; }
+  html.anim .theme-nom.rv {
+    opacity: 1; transform: none;
+    clip-path: inset(0 0 100% 0); translate: 0 0.35em;
+  }
+  html.anim .theme-nom.rv.vu { clip-path: inset(-20% -5% -30% -5%); translate: 0 0; }
+  html.anim .accroche.rv { transform: translateY(14px); filter: blur(6px); }
+  html.anim .accroche.rv.vu { transform: none; filter: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html.anim .point.rv, html.anim .accroche.rv { filter: none; transform: none; opacity: 1; }
+    html.anim .theme-nom.rv { clip-path: none; translate: none; }
+    .hero img:not(.contenu) { scale: 1; }
+  }
+
 </style>
 </head>
 <body>
@@ -5987,7 +6080,24 @@ if (typeof google !== 'undefined' && google.script && google.script.run) {
     var app = document.getElementById('app');
     if (!app) return;
 
-    var SEL = '.theme, .stat, .bloc:not(#blocSom), .lect';
+    var SEL = '.theme, .stat, .bloc:not(#blocSom), .lect, .point, .theme-nom, .accroche';
+
+    /* Les chiffres clés comptent jusqu'à leur valeur à leur apparition. */
+    function compter(stat) {
+      var v = stat.querySelector('.v');
+      if (!v) return;
+      var cible = v.textContent.trim();
+      var n = parseFloat(cible.replace(',', '.'));
+      if (isNaN(n) || !/^[\d.,]+$/.test(cible)) return;
+      var dec = (cible.split(/[.,]/)[1] || '').length;
+      var t0 = performance.now(), duree = 1100;
+      (function pas(t) {
+        var k = Math.min(1, (t - t0) / duree);
+        var e = 1 - Math.pow(1 - k, 3);
+        v.textContent = k < 1 ? (n * e).toFixed(dec) : cible;
+        if (k < 1) requestAnimationFrame(pas);
+      })(t0);
+    }
 
     var io = new IntersectionObserver(function (entrees) {
       entrees.forEach(function (e) {
@@ -5998,6 +6108,7 @@ if (typeof google !== 'undefined' && google.script && google.script.run) {
         cible.style.transitionDelay = Math.min(rang, 4) * 60 + 'ms';
         cible.classList.add('vu');
         io.unobserve(cible);
+        if (cible.classList.contains('stat')) compter(cible);
         // Le délai ne sert qu'à l'entrée : sinon le survol traînerait.
         setTimeout(function () { cible.style.transitionDelay = ''; }, 1000);
       });
@@ -6024,6 +6135,53 @@ if (typeof google !== 'undefined' && google.script && google.script.run) {
       prevu = true;
       requestAnimationFrame(guetter);
     }).observe(app, { childList: true, subtree: true });
+
+    /* Au défilement, une seule passe par image : barre flottante, trait
+       de lecture, en-tête qui s'efface, image de tête en parallaxe. */
+    var barre = document.getElementById('barre');
+    var tete = document.querySelector('.masthead-in');
+    var prog = document.createElement('div');
+    prog.className = 'v2-prog';
+    if (barre) barre.appendChild(prog);
+
+    var enCours = false;
+    function surDefilement() {
+      enCours = false;
+      try { effetsDefilement(); } catch (e) {}
+    }
+    function effetsDefilement() {
+      var y = window.scrollY || 0;
+      var doc = document.documentElement;
+      var total = doc.scrollHeight - window.innerHeight;
+      prog.style.transform = 'scaleX(' + (total > 0 ? Math.min(1, y / total) : 0) + ')';
+
+      var seuil = document.querySelector('.masthead').offsetHeight +
+                  document.querySelector('.ticker').offsetHeight;
+      if (barre) barre.classList.toggle('flotte', y > seuil + 4);
+
+      if (tete) {
+        var yt = Math.min(y, 400);
+        tete.style.opacity = Math.max(0, 1 - yt / 160).toFixed(3);
+        tete.style.translate = '0 ' + (yt * 0.35).toFixed(1) + 'px';
+      }
+
+      var img = document.querySelector('#briefIntro .hero img:not(.contenu)');
+      if (img) {
+        var r = img.parentNode.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < window.innerHeight) {
+          var centre = r.top + r.height / 2 - window.innerHeight / 2;
+          var dec = Math.max(-22, Math.min(22, -centre * 0.06));
+          img.style.translate = '0 ' + dec.toFixed(1) + 'px';
+        }
+      }
+    }
+    window.addEventListener('scroll', function () {
+      if (enCours) return;
+      enCours = true;
+      requestAnimationFrame(surDefilement);
+    }, { passive: true });
+    window.addEventListener('resize', surDefilement);
+    surDefilement();
 
     // Filet de sécurité : rien ne doit rester invisible plus de 3 s.
     setTimeout(function () {
