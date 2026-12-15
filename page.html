@@ -2530,6 +2530,22 @@
     letter-spacing: 0.06em; color: var(--gris);
     padding-bottom: 16px; border-bottom: 1px solid var(--filet2);
   }
+  /* Boutons de domaine : une rangée de filtres au-dessus des livres. */
+  .biblio-filtres { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px 0 16px; border-bottom: 1px solid var(--filet2); }
+  .biblio-filtres:empty { display: none; }
+  .biblio-n { border-bottom: 0; padding-bottom: 0; }
+  .biblio-fb {
+    font-family: var(--mono); font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.05em;
+    padding: 7px 11px; cursor: pointer;
+    background: transparent; color: var(--texte2); border: 1px solid var(--filet);
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+  }
+  .biblio-fb b { font-weight: 600; color: var(--jaune-t); margin-left: 4px; }
+  .biblio-fb:hover { border-color: var(--encre); color: var(--encre); }
+  .biblio-fb.on { background: var(--encre); border-color: var(--encre); color: var(--papier); }
+  .biblio-fb.on b { color: var(--jaune); }
+
   .biblio-g {
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 30px 22px; padding-top: 22px;
@@ -2571,6 +2587,28 @@
   @media (max-width: 1100px) { .biblio-g { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   @media (max-width: 900px)  { .biblio-g { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 14px; } }
   @media (max-width: 560px)  { .biblio-g { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* ═══ Bandeau défilant : des titres nus, sur une seule ligne ═══
+     Plus de cadres autour des titres. La piste aligne tout au centre :
+     logos et initiales ne décalent plus la hauteur d'un titre à l'autre.
+     Un petit carré ambre sépare les titres. */
+  .ticker-track { display: inline-flex; align-items: center; padding: 14px 0; }
+  .tk, .tk:hover {
+    background: none; border: 0; box-shadow: none;
+    margin: 0; padding: 0 0 0 26px; height: 24px;
+    font-size: 14px; font-weight: 500; line-height: 24px; color: #d3d8e2;
+  }
+  .tk:hover { color: #ffffff; }
+  .tk::after {
+    display: inline-block; content: ''; flex: 0 0 5px;
+    width: 5px; height: 5px; margin-left: 26px;
+    background: var(--jaune); opacity: 0.85;
+  }
+  .tk img, .tk .tk-i { width: 18px; height: 18px; flex-basis: 18px; align-self: center; }
+  @media (max-width: 620px) {
+    .tk, .tk:hover { font-size: 13px; padding-left: 18px; }
+    .tk::after { margin-left: 18px; }
+  }
 
   /* Le logo est un lien : il recharge le site. */
   a.wordmark { display: inline-block; text-decoration: none; cursor: pointer; transition: opacity 0.2s ease; }
@@ -3069,6 +3107,7 @@
           <div class="filw-lab" id="biblioLab">Lecture du jour</div>
           <h2 class="filw-t" id="biblioT">Bibliothèque</h2>
           <div class="biblio-n" id="biblioN"></div>
+          <div class="biblio-filtres" id="biblioFiltres"></div>
         </div>
         <div class="filw-c"><div class="biblio-g" id="biblioG"></div></div>
       </div>
@@ -5009,7 +5048,7 @@ function rendreLecture(l) {
 /* Grille de 5 colonnes, de la plus récente à la plus ancienne. Un clic
    sur un livre ouvre le brief de son jour, lecture dépliée. */
 
-var BIBLIO, LECT_A_OUVRIR;
+var BIBLIO, LECT_A_OUVRIR, BIBLIO_FILTRE;
 
 function ouvrirBiblio() {
   document.getElementById('biblioLab').textContent = fr_en('Lecture du jour', 'Reading of the day');
@@ -5049,10 +5088,44 @@ function fermerBiblio() {
 }
 
 function rendreBiblio() {
-  var liste = BIBLIO || [];
+  var tous = BIBLIO || [];
+
+  // Boutons de domaine : « Tous », puis chaque domaine du plus fourni au moins fourni.
+  var nb = {};
+  tous.forEach(function (l) {
+    var d = String(l.domaine || '').trim();
+    if (d) nb[d] = (nb[d] || 0) + 1;
+  });
+  var domaines = Object.keys(nb).sort(function (a, b) {
+    return nb[b] - nb[a] || a.localeCompare(b, 'fr');
+  });
+  if (BIBLIO_FILTRE && !nb[BIBLIO_FILTRE]) BIBLIO_FILTRE = '';
+
+  var boutons = document.getElementById('biblioFiltres');
+  boutons.innerHTML = domaines.length < 2 ? '' :
+    '<button class="biblio-fb' + (BIBLIO_FILTRE ? '' : ' on') + '" data-dom="">' +
+      fr_en('Tous', 'All') + ' <b>' + tous.length + '</b></button>' +
+    domaines.map(function (d) {
+      return '<button class="biblio-fb' + (BIBLIO_FILTRE === d ? ' on' : '') +
+             '" data-dom="' + esc(d) + '">' + esc(d) + ' <b>' + nb[d] + '</b></button>';
+    }).join('');
+  boutons.querySelectorAll('.biblio-fb').forEach(function (b) {
+    b.addEventListener('click', function () {
+      // Un second clic sur le domaine actif revient à « Tous ».
+      BIBLIO_FILTRE = (b.dataset.dom && b.dataset.dom !== BIBLIO_FILTRE) ? b.dataset.dom : '';
+      rendreBiblio();
+      document.querySelector('#biblioF .filw-c').scrollTop = 0;
+    });
+  });
+
+  var liste = BIBLIO_FILTRE
+    ? tous.filter(function (l) { return String(l.domaine || '').trim() === BIBLIO_FILTRE; })
+    : tous;
+
   document.getElementById('biblioN').textContent = liste.length +
-    fr_en(liste.length > 1 ? ' livres proposés' : ' livre proposé',
-          liste.length > 1 ? ' books suggested' : ' book suggested');
+    fr_en(liste.length > 1 ? ' livres' : ' livre', liste.length > 1 ? ' books' : ' book') +
+    (BIBLIO_FILTRE ? ' · ' + BIBLIO_FILTRE
+                   : fr_en(liste.length > 1 ? ' proposés' : ' proposé', ' suggested'));
 
   if (!liste.length) {
     document.getElementById('biblioG').innerHTML =
