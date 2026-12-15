@@ -2379,17 +2379,47 @@
     .theme-nom { font-size: 22px; }
   }
 
-  /* ═══ Recentrage de la lecture : bascule nette, sans saut ═══
-     L'ancienne transition de la grille remettait le texte en page à
-     chaque image : la lecture glissait. La bascule est désormais
-     instantanée (le JS garde le paragraphe en cours en place) et seul
-     le sommaire apparaît en fondu. */
-  .cols, .cols.seul { transition: none; }
-  .cols.bascule #blocSom { animation: somFondu 0.38s var(--doux); }
-  @keyframes somFondu { from { opacity: 0.25; } to { opacity: 1; } }
-  .cols.bascule #blocSom .som-l { transition: none; }
-  @media (prefers-reduced-motion: reduce) {
-    .cols.bascule #blocSom { animation: none; }
+  /* ═══ Recentrage de la lecture ═══
+     Transition progressive de la grille. Une fois le rail terminé, ses
+     blocs (Ce qui avance, Échéances…) s'effacent en fondu : rétrécis,
+     ils s'allongeraient et redescendraient dans l'écran. Seul le
+     sommaire reste. */
+  .cols {
+    transition: grid-template-columns 0.55s cubic-bezier(.4, 0, .2, 1),
+                gap 0.55s cubic-bezier(.4, 0, .2, 1);
+  }
+  .cols > div:last-child > .bloc:not(#blocSom),
+  .cols > div:last-child > #btnCroiser {
+    transition: opacity 0.35s ease, visibility 0s linear 0s,
+                transform 0.8s var(--doux), box-shadow 0.3s ease;
+  }
+  .cols.seul > div:last-child > .bloc:not(#blocSom),
+  .cols.seul > div:last-child > #btnCroiser {
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+  }
+  @media (max-width: 900px), (prefers-reduced-motion: reduce) {
+    .cols { transition: none; }
+  }
+
+  /* ═══ Les thèmes sans cadre : une page de presse, pas des cartes ═══
+     Le texte court directement sur le fond, séparé par des filets
+     comme dans un journal. Plus de surlignage arrondi au survol. */
+  .theme, .theme:hover {
+    background: none; border: 0; border-radius: 0; box-shadow: none;
+    padding: 34px 0 8px; margin: 0;
+    border-top: 1px solid var(--filet);
+  }
+  #brief .theme:first-child { border-top: 2px solid var(--encre); }
+  .point, .point:hover { padding: 20px 0; margin: 0; border-radius: 0; background: none; }
+  .point + .point::before { left: 0; right: 0; }
+  .point:hover::before, .point:hover + .point::before { opacity: 1; }
+  .point:hover .point-x { color: var(--encre); }
+  .theme-vig { border-radius: 4px; box-shadow: none; }
+  @media (max-width: 900px) {
+    .theme, .theme:hover { padding: 26px 0 6px; border-radius: 0; }
+    .point, .point:hover { padding: 16px 0; margin: 0; }
+    .point + .point::before { left: 0; right: 0; }
   }
 
   /* ═══ Bandeau « Mes ETF » — pastilles sombres façon Bloomberg ═══ */
@@ -2435,11 +2465,12 @@
     background: #0d1117; color: #f2f4f7;
     border: 1px solid #0d1117;
     font-family: var(--mono); font-size: 13px; white-space: nowrap;
-    cursor: default;
+    cursor: pointer; text-decoration: none;
     transition: transform 0.2s var(--doux), box-shadow 0.2s ease, background 0.6s ease;
   }
   body.sombre .cote { background: #161b24; border-color: #232a36; }
-  .cote:hover { transform: translateY(-2px); box-shadow: 0 10px 22px -10px rgba(7, 10, 18, 0.6); }
+  .cote:hover { transform: translateY(-2px); box-shadow: 0 10px 22px -10px rgba(7, 10, 18, 0.6); border-color: var(--jaune); }
+  .cote:focus-visible { outline: 2px solid var(--jaune); outline-offset: 2px; }
   .cote-s { font-family: var(--display); font-weight: 700; font-size: 13.5px; letter-spacing: -0.005em; }
   .cote-p { font-variant-numeric: tabular-nums; color: #d5dae3; }
   .cote-v { font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -4625,44 +4656,21 @@ function majRecentrage() {
   var y = window.scrollY || 0;
 
   if (!actif && bas < SEUIL_ENTREE) {
-    basculerRecentrage_(cols, true);
-    Y_ENTREE_SEUL = window.scrollY || 0;
+    // Bas du rail mémorisé en coordonnées de page, mesuré en pleine
+    // largeur : une fois rétréci, le rail s'allonge et son bas
+    // repasserait le seuil de sortie (allers-retours).
+    Y_BAS_RAIL = bas + y;
+    cols.classList.add('seul');
   } else if (actif) {
-    // La sortie se décide sur le défilement, pas sur le bas du rail :
-    // rétréci, le rail s'allonge et son bas repasserait le seuil,
-    // d'où des allers-retours. On ressort 120 px au-dessus de l'entrée.
-    var sortir = Y_ENTREE_SEUL == null ? bas > SEUIL_SORTIE : y < Y_ENTREE_SEUL - 120;
-    if (sortir) {
-      basculerRecentrage_(cols, false);
-      Y_ENTREE_SEUL = null;
+    var basPlein = (Y_BAS_RAIL == null) ? bas : Y_BAS_RAIL - y;
+    if (basPlein > SEUIL_SORTIE) {
+      cols.classList.remove('seul');
+      Y_BAS_RAIL = null;
     }
   }
 }
 
-var Y_ENTREE_SEUL = null;
-
-/* Bascule la largeur des colonnes en une seule fois, sans que la
-   lecture saute : on note où se trouve le paragraphe en cours avant
-   la bascule, puis on corrige le défilement pour qu'il n'ait pas bougé. */
-function basculerRecentrage_(cols, seul) {
-  var ancre = null, haut0 = 0;
-  var cands = document.querySelectorAll('#brief .point, #brief .theme-nom, #blocLiens, #blocContre');
-  for (var i = 0; i < cands.length; i++) {
-    var r = cands[i].getBoundingClientRect();
-    if (r.bottom > 90) { ancre = cands[i]; haut0 = r.top; break; }
-  }
-
-  cols.classList.toggle('seul', seul);
-  cols.classList.add('bascule');
-  setTimeout(function () { cols.classList.remove('bascule'); }, 400);
-
-  if (ancre) {
-    var ecart = ancre.getBoundingClientRect().top - haut0;
-    if (Math.abs(ecart) > 1) {
-      window.scrollTo({ top: (window.scrollY || 0) + ecart, behavior: 'instant' });
-    }
-  }
-}
+var Y_BAS_RAIL = null;
 
 /* ─── Wordmark animé du pied ──────────────────────────────────────── */
 
@@ -6370,14 +6378,17 @@ function rendreETF() {
     var sens = (v === null || v === undefined) ? 'nul'
              : (v > 0.005 ? 'hausse' : (v < -0.005 ? 'baisse' : 'nul'));
     var fleche = sens === 'hausse' ? '▲' : (sens === 'baisse' ? '▼' : '■');
-    return '<div class="cote" data-s="' + esc(l.s) + '" title="' +
-             esc((l.nomLong || l.nom) + (l.devise ? ' · ' + l.devise : '')) + '">' +
+    // Un clic ouvre le graphique de l'ETF sur Yahoo Finance, dans un nouvel onglet.
+    return '<a class="cote" data-s="' + esc(l.s) + '" href="https://finance.yahoo.com/quote/' +
+             encodeURIComponent(l.s) + '/" target="_blank" rel="noopener" title="' +
+             esc((l.nomLong || l.nom) + (l.devise ? ' · ' + l.devise : '') +
+                 fr_en(' — voir le graphique sur Yahoo Finance', ' — open chart on Yahoo Finance')) + '">' +
            '<span class="cote-s">' + esc(String(l.s).split('.')[0]) + '</span>' +
            courbeETF_(l.serie, l.veille, sens) +
            '<span class="cote-p">' + nombreETF_(l.px, 2) + '</span>' +
            '<span class="cote-v ' + sens + '">' + fleche + ' ' +
              ((v === null || v === undefined) ? '—' : nombreETF_(Math.abs(v), 2) + ' %') +
-           '</span></div>';
+           '</span></a>';
   }).join('');
   piste.scrollLeft = garde;
 
