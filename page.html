@@ -2379,6 +2379,19 @@
     .theme-nom { font-size: 22px; }
   }
 
+  /* ═══ Recentrage de la lecture : bascule nette, sans saut ═══
+     L'ancienne transition de la grille remettait le texte en page à
+     chaque image : la lecture glissait. La bascule est désormais
+     instantanée (le JS garde le paragraphe en cours en place) et seul
+     le sommaire apparaît en fondu. */
+  .cols, .cols.seul { transition: none; }
+  .cols.bascule #blocSom { animation: somFondu 0.38s var(--doux); }
+  @keyframes somFondu { from { opacity: 0.25; } to { opacity: 1; } }
+  .cols.bascule #blocSom .som-l { transition: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .cols.bascule #blocSom { animation: none; }
+  }
+
   /* ═══ Bandeau « Mes ETF » — pastilles sombres façon Bloomberg ═══ */
 
   .cotes {
@@ -4609,11 +4622,45 @@ function majRecentrage() {
 
   var bas = dernier.getBoundingClientRect().bottom;
   var actif = cols.classList.contains('seul');
+  var y = window.scrollY || 0;
 
   if (!actif && bas < SEUIL_ENTREE) {
-    cols.classList.add('seul');
-  } else if (actif && bas > SEUIL_SORTIE) {
-    cols.classList.remove('seul');
+    basculerRecentrage_(cols, true);
+    Y_ENTREE_SEUL = window.scrollY || 0;
+  } else if (actif) {
+    // La sortie se décide sur le défilement, pas sur le bas du rail :
+    // rétréci, le rail s'allonge et son bas repasserait le seuil,
+    // d'où des allers-retours. On ressort 120 px au-dessus de l'entrée.
+    var sortir = Y_ENTREE_SEUL == null ? bas > SEUIL_SORTIE : y < Y_ENTREE_SEUL - 120;
+    if (sortir) {
+      basculerRecentrage_(cols, false);
+      Y_ENTREE_SEUL = null;
+    }
+  }
+}
+
+var Y_ENTREE_SEUL = null;
+
+/* Bascule la largeur des colonnes en une seule fois, sans que la
+   lecture saute : on note où se trouve le paragraphe en cours avant
+   la bascule, puis on corrige le défilement pour qu'il n'ait pas bougé. */
+function basculerRecentrage_(cols, seul) {
+  var ancre = null, haut0 = 0;
+  var cands = document.querySelectorAll('#brief .point, #brief .theme-nom, #blocLiens, #blocContre');
+  for (var i = 0; i < cands.length; i++) {
+    var r = cands[i].getBoundingClientRect();
+    if (r.bottom > 90) { ancre = cands[i]; haut0 = r.top; break; }
+  }
+
+  cols.classList.toggle('seul', seul);
+  cols.classList.add('bascule');
+  setTimeout(function () { cols.classList.remove('bascule'); }, 400);
+
+  if (ancre) {
+    var ecart = ancre.getBoundingClientRect().top - haut0;
+    if (Math.abs(ecart) > 1) {
+      window.scrollTo({ top: (window.scrollY || 0) + ecart, behavior: 'instant' });
+    }
   }
 }
 
