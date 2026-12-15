@@ -2284,6 +2284,101 @@
     .hero img:not(.contenu) { scale: 1; }
   }
 
+  /* ═══ Vision 2.2 — l'esprit terminal financier (Bloomberg) ═══
+     L'ambre marque les données, le rouge reste réservé à l'urgent.
+     Les titres passent en sans-serif serré, les chiffres en chasse fixe. */
+
+  :root {
+    --jaune:  #f5b301;              /* fonds, filets, puces */
+    --jaune-t: #a86b00;             /* texte ambre lisible sur fond clair */
+    --indigo: #f5b301;              /* l'ancien accent froid devient l'ambre */
+  }
+  body.sombre { --jaune-t: #ffc233; }
+
+  /* Lueurs chaudes : ambre en haut, rouge en bas. */
+  .masthead {
+    background:
+      radial-gradient(900px 360px at 88% -30%, rgba(245, 179, 1, 0.22), transparent 62%),
+      radial-gradient(760px 320px at 4% 140%, rgba(229, 72, 77, 0.26), transparent 60%),
+      var(--nuit);
+  }
+  .masthead-meta { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.02em; }
+  .ticker { border-bottom: 2px solid var(--jaune); }
+
+  /* Étiquettes et chiffres : chasse fixe, capitales, ambre. */
+  .theme-cat, .ech-g, .lien-n, .frise-m, .lect-s, .aide-c h3, .barre-lab, .filw-lab, .lect-lab {
+    font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .theme-cat {
+    font-size: 11px; font-weight: 600; color: var(--jaune-t);
+    background: color-mix(in srgb, var(--jaune) 14%, var(--papier));
+    border-radius: 4px; padding: 3px 8px;
+  }
+  .theme-cat::before { content: ''; width: 6px; height: 6px; background: var(--jaune); flex: 0 0 6px; }
+  .ech-g, .aide-c h3 { color: var(--jaune-t); }
+  .stat .v, .row-n, .ech-d, .spark-x, .navj-d, .cal-mn, .filw-sv, .fil-nb,
+  .att-mult, .act-delai, .actu-score, .et-c, .lang-n, .cr-tab td, .masthead-meta {
+    font-family: var(--mono);
+  }
+  .stat .v { font-weight: 600; letter-spacing: -0.04em; }
+  .ech-d { color: var(--jaune-t); }
+
+  /* Titres : gras et serrés, comme une une financière. */
+  .accroche {
+    font-family: var(--display); font-weight: 650; font-size: 29px;
+    line-height: 1.24; letter-spacing: -0.028em;
+  }
+  .theme-nom {
+    font-family: var(--display); font-weight: 750; font-size: 30px;
+    letter-spacing: -0.035em; line-height: 1.12;
+  }
+  .filw-t, .fav-e.ouv .fav-t { font-family: var(--display); font-weight: 750; letter-spacing: -0.035em; }
+  .filw-t { font-size: 32px; }
+  .fav-e.ouv .fav-t { font-size: 22px; }
+
+  /* Repères : puce carrée ambre devant chaque carte, filet ambre au-dessus des chiffres. */
+  .bloc-h h2::before { background: var(--jaune); border-radius: 1px; width: 7px; height: 7px; flex-basis: 7px; }
+  .stat::before {
+    content: ''; position: absolute; left: 22px; top: 0;
+    width: 26px; height: 2px; background: var(--jaune);
+  }
+  .stat::after, .stat:nth-child(even)::after {
+    background: radial-gradient(circle, color-mix(in srgb, var(--jaune) 14%, transparent), transparent 70%);
+  }
+
+  /* Données : barres de catégories ambre, entités et urgences en rouge. */
+  .row-f { background: var(--jaune); }
+  .row-f.alt { background: var(--rouge); }
+  .spark div { background: linear-gradient(180deg, #ffc233, #d98e00); opacity: 0.9; }
+  .som-jauge, .v2-prog { background: linear-gradient(180deg, var(--jaune), var(--rouge)); }
+  .v2-prog { background: linear-gradient(90deg, var(--jaune), var(--rouge)); }
+  .imp { font-family: var(--mono); border-radius: 3px; }
+
+  /* Écouter : la seule touche ambre de la barre. */
+  .btn-son {
+    background: var(--jaune); border-color: var(--jaune); color: #0d1117; font-weight: 700;
+  }
+  .btn-son:hover { background: color-mix(in srgb, var(--jaune) 85%, #ffffff); color: #0d1117; }
+  .btn-son.actif { background: var(--rouge); border-color: var(--rouge); color: #ffffff; }
+
+  /* Bouton « Croiser les sources » : lueurs ambre et rouge. */
+  #btnCroiser {
+    background:
+      radial-gradient(240px 120px at 100% 0%, rgba(245, 179, 1, 0.35), transparent 70%),
+      radial-gradient(240px 120px at 0% 100%, rgba(229, 72, 77, 0.40), transparent 70%),
+      var(--nuit);
+  }
+
+  @media (max-width: 900px) {
+    .accroche { font-size: 24px; }
+    .theme-nom { font-size: 25px; }
+    .filw-t { font-size: 26px; }
+  }
+  @media (max-width: 560px) {
+    .accroche { font-size: 21px; }
+    .theme-nom { font-size: 22px; }
+  }
+
 </style>
 </head>
 <body>
