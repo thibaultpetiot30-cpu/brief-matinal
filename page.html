@@ -2380,6 +2380,44 @@
   .btn-son:hover { background: color-mix(in srgb, var(--jaune) 85%, #ffffff); color: #0d1117; }
   .btn-son.actif { background: var(--rouge); border-color: var(--rouge); color: #ffffff; }
 
+  /* Investissement et Tous les blocs : la fenêtre emprunte les blocs du rail.
+     Sous les autres fenêtres (900 et plus), pour qu'une fiche, un fil ou le
+     calendrier ouvert depuis un bloc passe devant. */
+  .btn-inv, .btn-blocs {
+    display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+    font-family: var(--display); font-size: 12.5px; font-weight: 600; line-height: 1.2;
+    padding: 8px 13px; border-radius: 999px; white-space: nowrap;
+    border: 1px solid var(--filet); background: var(--papier); color: var(--encre);
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+  .btn-inv:hover, .btn-blocs:hover { background: var(--fond); border-color: var(--encre); }
+  .btn-inv b {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 17px; height: 17px; margin: -1px 0; border-radius: 4px;
+    background: var(--hausse); color: #ffffff; font-size: 12px; font-weight: 800;
+  }
+  #panF { z-index: 890; }
+  #panF .filw { max-width: 1180px; }
+  #panF.invest .filw { max-width: 860px; }
+  #panF .filw-h { padding-bottom: 16px; }
+  #panG { columns: 3 300px; column-gap: 18px; padding-top: 6px; }
+  #panF.invest #panG { columns: 2 300px; }
+  #panG > * { break-inside: avoid; }
+  #panG > .bloc { opacity: 1; transform: none; background: var(--fond); box-shadow: none; }
+  #panG > #btnCroiser { margin-top: 0; }
+  @media (max-width: 1180px) { .btn-inv span, .btn-blocs span { display: none; } }
+  /* Écrans moyens : la barre reste sur une ligne. */
+  @media (min-width: 901px) and (max-width: 1180px) {
+    .barre-lab { display: none; }
+    .barre-in button { white-space: nowrap; padding-left: 10px; padding-right: 10px; }
+    .barre-in .btn-mode { padding: 0; }
+  }
+  @media (max-width: 900px) {
+    .ecoute { flex-wrap: wrap; }
+    .btn-inv, .btn-blocs { padding: 6px 10px; font-size: 12px; }
+    .btn-inv span, .btn-blocs span { display: inline; }
+  }
+
   /* Bouton « Croiser les sources » : lueurs ambre et rouge. */
   #btnCroiser {
     background:
@@ -2662,6 +2700,8 @@
     <button class="per" data-p="30">30 jours</button>
     <button class="per on" data-p="9999">Historique</button>
     <span class="ecoute" id="ecoute">
+      <button class="btn-inv" id="btnInv" title="Investissement"><b>I</b><span id="invLab">Investissement</span></button>
+      <button class="btn-blocs" id="btnBlocs" title="Tous les blocs">▦ <span id="blocsLab">Tous les blocs</span></button>
             <button class="btn-mode" id="btnMode" title="Mode sombre">◐</button>
       <button class="btn-lang" id="btnLang" title="Read in English">EN</button>
       <button class="rech-b" id="btnRech">⌕ Chercher</button>
@@ -3078,6 +3118,21 @@
       <span class="lang-t">Échéances</span>
     </div>
 
+    <!-- Investissement / Tous les blocs : accueille les blocs du rail le temps
+         de l'ouverture (voir ouvrirPanneau). -->
+    <div class="fil-f" id="panF">
+      <div class="filw">
+        <div class="filw-h">
+          <button class="filw-x" id="panX">&times;</button>
+          <h2 class="filw-t" id="panT"></h2>
+        </div>
+        <div class="filw-c">
+          <div class="vide" id="panVide" style="display:none"></div>
+          <div id="panG"></div>
+        </div>
+      </div>
+    </div>
+
         <div class="fil-f" id="filF">
       <div class="filw">
         <div class="filw-h">
@@ -3280,6 +3335,7 @@ function barres(cible, paires, alt) {
 }
 
 function filtrerCat(nom) {
+  fermerPanneau();
   var sel = document.getElementById('selCat');
   for (var i = 0; i < sel.options.length; i++) {
     if (sel.options[i].value === nom) { sel.value = nom; rendreBrief(); break; }
@@ -3288,6 +3344,7 @@ function filtrerCat(nom) {
 }
 
 function allerA(date) {
+  fermerPanneau();
   document.getElementById('selDate').value = date;
   rendreBrief();
   document.getElementById('brief').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3844,6 +3901,74 @@ function rendreMarches(j) {
   });
 
   bloc.style.display = 'block';
+}
+
+/* ─── Fenêtre Investissement / Tous les blocs ─────────────────────── */
+
+/* Les vrais blocs sont déplacés dans la fenêtre : leurs clics et leurs mises
+   à jour continuent de marcher. Une copie inerte garde leur place dans le
+   rail, puis chacun retrouve la sienne à la fermeture. */
+var PAN_EMPRUNTS = [];
+
+function ouvrirPanneau(mode) {
+  fermerPanneau();
+  var rail = document.querySelector('.cols > div:last-child');
+  var blocs = mode === 'invest'
+    ? [document.getElementById('blocPistes'), document.getElementById('blocBilan')]
+    // Le sommaire reste en place : il suit la lecture du brief.
+    : [].filter.call(rail.children, function (b) { return b.id !== 'blocSom'; });
+
+  var fen = document.getElementById('panF');
+  var grille = document.getElementById('panG');
+  var visibles = 0;
+
+  blocs.forEach(function (b) {
+    var ombre = b.cloneNode(true);
+    ombre.removeAttribute('id');
+    ombre.querySelectorAll('[id]').forEach(function (x) { x.removeAttribute('id'); });
+    ombre.setAttribute('aria-hidden', 'true');
+    if (b.style.display !== 'none') {
+      visibles++;
+      ombre.style.height = b.offsetHeight + 'px';
+    }
+    b.parentNode.replaceChild(ombre, b);
+    grille.appendChild(b);
+    PAN_EMPRUNTS.push({ bloc: b, ombre: ombre });
+  });
+
+  document.getElementById('panT').textContent =
+    t(mode === 'invest' ? 'Investissement' : 'Tous les blocs');
+  var vide = document.getElementById('panVide');
+  vide.textContent = fr_en('Aucune piste publiée autour de cette date.', 'No ideas published around this date.');
+  vide.style.display = visibles ? 'none' : 'block';
+
+  fen.classList.toggle('invest', mode === 'invest');
+  fen.classList.add('on');
+  fen.querySelector('.filw-c').scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+}
+
+function fermerPanneau() {
+  if (!PAN_EMPRUNTS.length) return;
+  PAN_EMPRUNTS.forEach(function (x) { x.ombre.parentNode.replaceChild(x.bloc, x.ombre); });
+  PAN_EMPRUNTS = [];
+  document.getElementById('panF').classList.remove('on');
+  document.body.style.overflow = '';
+}
+
+function initPanneau() {
+  document.getElementById('btnInv').addEventListener('click', function () { ouvrirPanneau('invest'); });
+  document.getElementById('btnBlocs').addEventListener('click', function () { ouvrirPanneau('tous'); });
+  document.getElementById('panX').addEventListener('click', fermerPanneau);
+  document.getElementById('panF').addEventListener('click', function (ev) {
+    if (ev.target.id === 'panF') fermerPanneau();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    // Une fenêtre ouverte par-dessus se ferme d'abord, seule.
+    if (document.querySelector('.fil-f.on:not(#panF), .cal-f.on, #encart.visible')) return;
+    fermerPanneau();
+  }, true);
 }
 
 /* ─── Pistes à explorer et leur bilan ─────────────────────────────── */
@@ -4835,6 +4960,7 @@ function majProgression() {
 var VISE_TIMER = null;
 
 function ouvrirAide(cible) {
+  fermerPanneau();
   var p = document.getElementById('aide');
   var b = document.getElementById('btnAide');
 
@@ -5921,6 +6047,7 @@ function majDatesNonLues() {
 /* ─── Convergences : sauter à l'information citée ─────────────────── */
 
 function allerAuTitre(titre) {
+  fermerPanneau();
   var cible = null;
   document.querySelectorAll('#brief .point-t').forEach(function (el) {
     if (cible) return;
@@ -6279,6 +6406,8 @@ var DICO = {
   'Ce qui monte': "What's trending",
   "Ce qu'on cherche": 'What people are looking up',
   'Marchés du jour': "Today's markets",
+  'Investissement': 'Investing',
+  'Tous les blocs': 'All panels',
   'Pistes à explorer': 'Ideas to explore',
   'Écrit par une IA': 'Written by AI',
   'Et 7 jours après ?': 'What about 7 days later?',
@@ -6436,7 +6565,7 @@ function t(s) {
    remplis par le rendu (#hintBrief, #somNb, #evsNb) sont écartés : leur
    contenu vient des données, pas de la langue. */
 var STATIQUES = [
-  '.barre-lab', '.per', '#btnRech', '#btnAide', '#favLab',
+  '.barre-lab', '.per', '#invLab', '#blocsLab', '#btnRech', '#btnAide', '#favLab',
   '.bloc-h h2', '.bloc-h .hint:not(#hintBrief):not(#somNb):not(#evsNb)',
   '.lang-t', '.lect-lab',
   '.porte-t', '.porte-p', '.porte-f button',
@@ -6677,6 +6806,7 @@ function init(json) {
   initActusFenetre();
   initCroiserFenetre();
   initBiblio();
+  initPanneau();
 
     window.addEventListener('scroll', function () {
     majProgression();
