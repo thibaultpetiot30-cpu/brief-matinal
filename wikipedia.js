@@ -16,6 +16,7 @@ var WIKI_NB_NOUVELLES_MAX = 8;   // résolutions entité → article neuves par 
 var WIKI_SEUIL_ECART = 1.5;
 var WIKI_NB_GARDER = 6;
 var WIKI_JOURS_MOYENNE = 30;
+var WIKI_JOURS_REPLI = 7;       // âge maximal du relevé montré quand celui du jour manque
 // Marque distincte : une entité sans page ne sera pas réinterrogée demain (comme Logos).
 var WIKI_PAGE_ABSENTE = '—';
 var WIKI_AGENT = 'BriefMatinal/1.0 (usage personnel, non commercial)';
@@ -37,6 +38,7 @@ function attentionDuJour() {
 
     aResoudre.forEach(function (e) {
       var page = resoudreArticle_(e.nom);
+      if (page === undefined) return;   // panne passagère : on réessaiera au prochain passage
       enregistrerCachePage_(e.nom, page);
       cache[e.nom] = page || { titre: WIKI_PAGE_ABSENTE, langue: '' };
       Utilities.sleep(250);
@@ -73,6 +75,7 @@ function attentionDuJour() {
     var reponses = UrlFetchApp.fetchAll(requetes);
 
     var resultats = [];
+    var nbVeille = 0;   // entités dont la veille est bien publiée
     reponses.forEach(function (rep, i) {
       if (rep.getResponseCode() !== 200) return;
       var d;
@@ -80,12 +83,15 @@ function attentionDuJour() {
       var items = (d && d.items) || [];
       if (!items.length) return;
 
-      var vuesVeille = 0;
+      var vuesVeille = null;
       var sommeAvant = 0;
       items.forEach(function (it) {
         if (it.timestamp === timestampVeille) vuesVeille = it.views || 0;
         else sommeAvant += it.views || 0;
       });
+      if (vuesVeille === null) return;   // veille pas encore publiée : ce n'est pas « 0 vue »
+      nbVeille++;
+
       // Dénominateur fixe : un jour sans donnée compte pour 0 vue, pas pour rien.
       var moyenne = sommeAvant / WIKI_JOURS_MOYENNE;
       if (moyenne <= 0) return;   // pas de base de comparaison sensée
@@ -104,6 +110,13 @@ function attentionDuJour() {
       });
     });
 
+    // Aucune mesure exploitable : on n'écrit rien, le site garde le relevé précédent.
+    if (!nbVeille) {
+      Logger.log('Wikipédia : chiffres de la veille indisponibles pour les ' +
+                 mesurables.length + ' entité(s), aucun relevé écrit.');
+      return;
+    }
+
     resultats.sort(function (a, b) { return b.ecart - a.ecart; });
     resultats = resultats.slice(0, WIKI_NB_GARDER);
 
@@ -115,7 +128,7 @@ function attentionDuJour() {
     });
 
     Logger.log('Wikipédia : ' + resultats.length + ' entité(s) retenue(s) sur ' +
-               mesurables.length + ' mesurée(s), ' + aResoudre.length + ' résolution(s) neuve(s).');
+               nbVeille + ' mesurée(s), ' + aResoudre.length + ' résolution(s) neuve(s).');
 
   } catch (e) {
     Logger.log('ERREUR attentionDuJour : ' + e);
@@ -128,10 +141,14 @@ function essaiAttention() {
 
 /*** ---------- Résolution entité → article Wikipédia ---------- ***/
 
+/* Trois issues : la page trouvée, null (aucune page, à mémoriser) ou
+   undefined (Wikipédia n'a pas répondu, à ne surtout pas mémoriser). */
 function resoudreArticle_(nom) {
   var fr = chercherArticle_(nom, 'fr');
+  if (fr === null) return undefined;
   if (fr) return { titre: fr, langue: 'fr' };
   var en = chercherArticle_(nom, 'en');
+  if (en === null) return undefined;
   if (en) return { titre: en, langue: 'en' };
   return null;
 }
@@ -140,7 +157,8 @@ function resoudreArticle_(nom) {
    ramener un article sans rapport (« PitchBook » → « Pitchfork Music
    Festival », vérifié en explorant l'API). On n'accepte que si le titre
    trouvé correspond au nom demandé, casse, accents et ponctuation
-   ignorés — sinon l'entité est traitée comme sans page. */
+   ignorés — sinon l'entité est traitée comme sans page. Renvoie '' quand
+   il n'y a pas de page, null quand l'appel a échoué. */
 function chercherArticle_(nom, langue) {
   try {
     var url = 'https://' + langue + '.wikipedia.org/w/api.php?action=opensearch&search=' +
@@ -149,7 +167,7 @@ function chercherArticle_(nom, langue) {
       headers: { 'User-Agent': WIKI_AGENT },
       muteHttpExceptions: true
     });
-    if (rep.getResponseCode() !== 200) return '';
+    if (rep.getResponseCode() !== 200) return null;
 
     var d = JSON.parse(rep.getContentText());
     var titre = (d && d[1] && d[1][0]) || '';
@@ -158,7 +176,7 @@ function chercherArticle_(nom, langue) {
     return titresEquivalents_(nom, titre) ? titre : '';
   } catch (e) {
     Logger.log('chercherArticle_ ' + nom + ' (' + langue + ') : ' + e);
-    return '';
+    return null;
   }
 }
 
@@ -267,16 +285,40 @@ function chargerAttentionHistorique(code) {
   }
 }
 
+/* Relevé du jour, ou à défaut le plus récent des WIKI_JOURS_REPLI derniers
+   jours. `jour` porte alors la date mesurée (la veille du relevé) ; il est
+   vide pour le relevé du jour, que le site affiche comme « hier ». */
 function chargerAttention(code) {
   try {
     if (!codeOk_(code)) return JSON.stringify([]);
 
     var dateJour = Utilities.formatDate(new Date(), FUSEAU, 'yyyy-MM-dd');
-    var lignes = toutesAttentions_().filter(function (l) { return l.date === dateJour; });
+    var limite = new Date();
+    limite.setDate(limite.getDate() - WIKI_JOURS_REPLI);
+    var dateMin = Utilities.formatDate(limite, FUSEAU, 'yyyy-MM-dd');
+
+    var toutes = toutesAttentions_().filter(function (l) {
+      return l.date >= dateMin && l.date <= dateJour;
+    });
+    if (!toutes.length) return JSON.stringify([]);
+
+    var derniere = toutes.reduce(function (max, l) { return l.date > max ? l.date : max; }, '');
+    var lignes = toutes.filter(function (l) { return l.date === derniere; });
+
+    var jour = '';
+    if (derniere !== dateJour) {
+      var m = derniere.split('-');
+      // Midi : à l'abri des changements d'heure.
+      var mesure = new Date(Number(m[0]), Number(m[1]) - 1, Number(m[2]) - 1, 12);
+      jour = Utilities.formatDate(mesure, FUSEAU, 'yyyy-MM-dd');
+    }
 
     // L'ordre en feuille porte déjà le tri par écart décroissant.
     return JSON.stringify(lignes.map(function (l) {
-      return { entite: l.entite, vues: l.vues, moyenne: l.moyenne, ecart: l.ecart, url: l.url };
+      return {
+        entite: l.entite, vues: l.vues, moyenne: l.moyenne,
+        ecart: l.ecart, url: l.url, jour: jour
+      };
     }));
   } catch (e) {
     Logger.log('chargerAttention : ' + e);

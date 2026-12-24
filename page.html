@@ -2822,7 +2822,9 @@
         consultations Wikipédia de la veille dépassent une fois et demie
         leur moyenne des trente jours précédents. Ce n'est pas une mesure
         d'ampleur : seul l'écart à l'habitude compte, affiché en
-        multiplicateur. Elle ne capture que les gens allés se documenter
+        multiplicateur. Le relevé se fait en début d'après-midi : d'ici là,
+        ou si rien ne ressort ce jour-là, le bloc montre le dernier relevé
+        des sept derniers jours, avec sa date. Elle ne capture que les gens allés se documenter
         sur Wikipédia, pas l'attention portée ailleurs, et beaucoup
         d'entités — en particulier les moins installées — n'ont
         simplement pas de page.
@@ -4009,7 +4011,8 @@ function rendreAttention(lignes) {
         '<span class="att-mult' + (a.ecart > 3 ? ' chaud' : '') + '">×' +
           a.ecart.toFixed(1) + '</span>' +
       '</div>' +
-      '<div class="ech-m">' + esc(a.vues) + ' ' + fr_en('hier', 'yesterday') +
+      '<div class="ech-m">' + esc(a.vues) + ' ' +
+        (a.jour ? fr_en('le ', 'on ') + esc(dateCourte(a.jour)) : fr_en('hier', 'yesterday')) +
         ' · ' + fr_en('moyenne ', 'average ') + esc(a.moyenne) +
         fr_en(' /30 j', ' /30 d') + '</div>' +
     '</div>';
