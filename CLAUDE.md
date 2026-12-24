@@ -59,6 +59,12 @@ dans son propre déclencheur, sous try/catch.
   chart de Yahoo Finance (sans clé, `UrlFetchApp.fetchAll`), cache
   2 min (CacheService, clé `etf_direct`, échecs non cachés), mini-série
   de 48 points ; `testerETF()` à lancer à la main pour vérifier.
+- **pistes.gs** — `pistesDuJour()` : `evaluerPistes_()` (résultats à 7 et
+  30 jours, en euros, contre CW8) puis `proposerPistes_()` (3 pistes en
+  semaine, liste fermée `PISTES_CATALOGUE` + actions du brief +
+  `ETF_SUIVIS`, chaque symbole vérifié sur Yahoo). Onglet Pistes : une
+  piste publiée n'est jamais réécrite. Départ = clôture de la séance
+  suivant la publication. `chargerPistes()` pour le site.
 - **site.gs** — `doGet()`, `apiCharger()`, `chargerSujets()`,
   `codeOk_()`.
 - **page.html** — toute l'interface (HTML + CSS + JS), un seul fichier.
@@ -76,6 +82,7 @@ dans son propre déclencheur, sous try/catch.
 | 11h-12h | `traduireDuJour` | 1 (0 si déjà traduit) |
 | 12h-13h | `histoiresDuJour` | 0 — API Hacker News + lecture de l'archive du jour, pas de Gemini |
 | 14h-15h | `resoudreTickers` | 1 (0 si aucune entité neuve) |
+| 15h-16h | `pistesDuJour` | 1 en semaine (0 le week-end ou si déjà publiées) |
 | 23h-minuit | `coursDuJour` | 0 — GOOGLEFINANCE uniquement |
 | Lundi 10h-11h | `verdictsHebdo` | 1/semaine (sauté si < 2 archives dans la fenêtre ou < 3 objections) |
 
@@ -106,7 +113,7 @@ Mac.
 `clasp push` seul suffit pour tout module serveur (.gs) : les
 déclencheurs exécutent toujours le code Head. Il ne suffit **pas** dès
 que `page.html` ou une fonction appelée depuis le site (`site.gs`,
-`chargerActus`, `chargerLogos`, `chargerLecture`, `chargerLectures`, `chargerETF`, `contexteEntite`,
+`chargerActus`, `chargerLogos`, `chargerLecture`, `chargerLectures`, `chargerETF`, `chargerPistes`, `contexteEntite`,
 etc.) change : le site tourne sur la version déployée, pas sur le
 Head. Dans ce cas, après `clasp push` : crayon → Version : nouvelle,
 sinon les visiteurs continuent de voir l'ancienne page.

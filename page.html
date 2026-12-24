@@ -493,6 +493,23 @@
   .act-delai { font-family: var(--data); font-size: 17px; font-weight: 600; color: var(--encre); white-space: nowrap; flex: 0 0 auto; }
   .act-delai.chaud { color: var(--rouge); }
 
+  /* Pistes à explorer et leur bilan. */
+  .piste { padding: 12px 0; border-bottom: 1px solid var(--filet2); }
+  .piste-sens { font-family: var(--data); font-size: 12px; font-weight: 600; white-space: nowrap; flex: 0 0 auto; }
+  .piste-sens.hausse { color: var(--hausse); }
+  .piste-sens.baisse { color: var(--rouge); }
+  .piste p { font-size: 13.5px; line-height: 1.5; margin: 7px 0; }
+  .piste summary { font-size: 12.5px; color: var(--gris); cursor: pointer; }
+  .piste summary:hover { color: var(--rouge); }
+  .piste-lien { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
+  .piste-lien:hover { color: var(--rouge); }
+  .piste-note { font-size: 12px; line-height: 1.5; color: var(--gris); margin: 12px 0 0; }
+  .bilan { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px; }
+  .bilan th, .bilan td { padding: 6px 0; text-align: right; border-bottom: 1px solid var(--filet2); font-weight: 400; }
+  .bilan th:first-child, .bilan td:first-child { text-align: left; color: var(--gris); }
+  .bilan td.hausse { color: var(--hausse); }
+  .bilan td.baisse { color: var(--rouge); }
+
   /* Croiser les sources : nuage de points et tableau, mêmes variables. */
   .cr-outils { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   .cr-couv { font-family: var(--data); font-size: 10.5px; color: var(--gris); letter-spacing: 0.01em; margin: 10px 0 18px; }
@@ -2839,6 +2856,24 @@
         peuvent être différées, elles ne servent pas à prendre une
         décision d'investissement. Un clic ramène au point du brief.
       </div>
+      <div class="aide-i" id="aide-pistes">
+        <b>Pistes à explorer</b> — du lundi au vendredi vers 15h, une IA
+        choisit trois supports dans une liste fermée (actions citées dans
+        le brief, ETF, obligations, matières premières, cryptos), dont une
+        découverte. D'ici là, le bloc montre les dernières pistes publiées,
+        avec leur date. C'est un exercice pour apprendre, pas un conseil en
+        investissement : l'IA ne connaît pas ta situation, et le marché a
+        souvent déjà intégré la nouvelle.
+      </div>
+      <div class="aide-i" id="aide-bilan">
+        <b>Et 7 jours après ?</b> — ce que chaque piste aurait donné, en
+        euros, dividendes compris et hors frais, 7 et 30 jours après la
+        clôture de la séance suivant sa publication. Pour une baisse
+        attendue, le résultat est positif si le cours a baissé. Le repère
+        est l'ETF Monde CW8 : faire moins bien que lui, même en gagnant,
+        c'est avoir choisi pour rien. Sur quelques dizaines de pistes, le
+        hasard pèse plus que le choix. Aucune piste n'est retirée du bilan.
+      </div>
       <div class="aide-i" id="aide-activite">
         <b>Ce qui bouge</b> — pour les entités du brief classées en
         Intelligence artificielle ou Tech &amp; produits, l'écart entre
@@ -3007,6 +3042,16 @@
         <div class="bloc" id="blocMarches" style="display:none">
           <div class="bloc-h"><h2 data-aide="marches">Marchés du jour</h2><span class="hint">Cours</span></div>
           <div class="bloc-c" id="marches"></div>
+        </div>
+
+        <div class="bloc" id="blocPistes" style="display:none">
+          <div class="bloc-h"><h2 data-aide="pistes">Pistes à explorer</h2><span class="hint">Écrit par une IA</span></div>
+          <div class="bloc-c" id="pistes"></div>
+        </div>
+
+        <div class="bloc" id="blocBilan" style="display:none">
+          <div class="bloc-h"><h2 data-aide="bilan">Et 7 jours après ?</h2><span class="hint">Résultats</span></div>
+          <div class="bloc-c" id="bilan"></div>
         </div>
 
         <div class="bloc" id="blocAttention" style="display:none">
@@ -3460,6 +3505,7 @@ function rendreBrief() {
 
   rendreAnalyse(j);
   rendreMarches(j);
+  rendrePistes();
   chargerLecture(d);
   marquerLu(d);
 
@@ -3797,6 +3843,175 @@ function rendreMarches(j) {
     });
   });
 
+  bloc.style.display = 'block';
+}
+
+/* ─── Pistes à explorer et leur bilan ─────────────────────────────── */
+
+var PISTES = [];
+var PISTES_TOUT = false;
+var PISTES_RECUL_JOURS = 7;    // sans piste du jour, on montre les dernières
+
+function chargerPistes() {
+  if (typeof google === 'undefined' || !google.script || !google.script.run) return;
+  google.script.run
+    .withSuccessHandler(function (txt) {
+      try { PISTES = JSON.parse(txt || '[]') || []; } catch (e) { PISTES = []; }
+      rendrePistes();
+      rendreBilan();
+    })
+    .withFailureHandler(function () {})
+    .chargerPistes(CODE);
+}
+
+function nomPiste(p) {
+  return (LANGUE === 'en' && p.textes.nom_en) ? p.textes.nom_en : p.nom;
+}
+
+function textePiste(p, champ) {
+  return (LANGUE === 'en' && p.textes[champ + '_en']) || p.textes[champ] || '';
+}
+
+function typePiste(type) {
+  return {
+    action: fr_en('Action', 'Stock'), etf: 'ETF',
+    obligation: fr_en('Obligations et monétaire', 'Bonds and cash'),
+    matiere: fr_en('Matière première', 'Commodity'), crypto: 'Crypto'
+  }[type] || type;
+}
+
+function sensPiste(p) {
+  return '<span class="piste-sens ' + (p.sens === 'baisse' ? 'baisse' : 'hausse') + '">' +
+    (p.sens === 'baisse' ? fr_en('▼ baisse', '▼ down') : fr_en('▲ hausse', '▲ up')) + '</span>';
+}
+
+/** Titre du point lié, dans la langue affichée ; '' si le lien n'existe pas. */
+function titrePointPiste(p) {
+  if (!p.textes.titre) return '';
+  if (LANGUE !== 'en') return p.textes.titre;
+  var j = JOURS.filter(function (x) { return x.date === p.date; })[0];
+  var r = String(p.textes.ref || '').split('.');
+  var th = j && (j.themes || [])[Number(r[0])];
+  var pt = th && (th.points || [])[Number(r[1])];
+  return (pt && pt.titre) || p.textes.titre;
+}
+
+/** Pistes de la date affichée, ou les dernières publiées avant elle. */
+function rendrePistes() {
+  var bloc = document.getElementById('blocPistes');
+  var date = document.getElementById('selDate').value;
+  var derniere = '';
+  PISTES.forEach(function (p) { if (p.date <= date && p.date > derniere) derniere = p.date; });
+
+  var liste = PISTES.filter(function (p) { return p.date === derniere && p.textes.raison; });
+  if (!liste.length || (new Date(date) - new Date(derniere)) / 86400000 > PISTES_RECUL_JOURS) {
+    bloc.style.display = 'none';
+    return;
+  }
+
+  var el = document.getElementById('pistes');
+  el.innerHTML =
+    (derniere !== date ? '<div class="ech-m">' + esc(fr_en('Publiées le ', 'Published on ') +
+      dateCourte(derniere)) + '</div>' : '') +
+    liste.map(function (p) {
+      var titre = titrePointPiste(p);
+      var ligne = function (lab, champ) {
+        var v = textePiste(p, champ);
+        return v ? '<p><b>' + esc(lab) + '</b> ' + esc(v) + '</p>' : '';
+      };
+      return '<div class="piste">' +
+        '<div class="att-h"><span class="ech-i">' + esc(nomPiste(p)) + '</span>' + sensPiste(p) + '</div>' +
+        '<div class="ech-m">' + (p.decouverte ? esc(fr_en('Découverte', 'Discovery')) + ' · ' : '') +
+          esc(typePiste(p.type)) + ' · ' + esc(p.symbole) + '</div>' +
+        '<p>' + esc(textePiste(p, 'raison')) + '</p>' +
+        ligne(fr_en('Risque :', 'Risk:'), 'risque') +
+        '<details><summary>' + esc(fr_en('En savoir plus', 'Learn more')) + '</summary>' +
+          ligne(fr_en("Ce que c'est :", 'What it is:'), 'explication') +
+          ligne(fr_en('Ce qui lui donnerait tort :', 'What would prove it wrong:'), 'invalidation') +
+          (titre ? '<p><b>' + esc(fr_en('Point du brief :', 'Brief item:')) + '</b> ' +
+            (p.date === date
+              ? '<button class="piste-lien" data-titre="' + esc(titre) + '">' + esc(titre) + '</button>'
+              : esc(titre)) + '</p>' : '') +
+        '</details></div>';
+    }).join('') +
+    '<p class="piste-note">' + esc(fr_en(
+      "Écrit par une IA pour apprendre, pas un conseil en investissement. Tu peux perdre de l'argent.",
+      'Written by an AI for learning, not investment advice. You can lose money.')) + '</p>';
+
+  el.querySelectorAll('.piste-lien').forEach(function (b) {
+    b.addEventListener('click', function () { allerAuTitre(b.dataset.titre); });
+  });
+  bloc.style.display = 'block';
+}
+
+function celluleBilan(v) {
+  if (v === null) return '<td>—</td>';
+  return '<td class="' + classeVariation(v) + '">' + esc(texteVariation(v)) + '</td>';
+}
+
+/** Moyennes sur toutes les pistes arrivées à échéance. */
+function statsPistes(cleR, cleM) {
+  var l = PISTES.filter(function (p) { return p[cleR] !== '' && p[cleM] !== ''; });
+  if (!l.length) return { n: 0, moyenne: null, monde: null, gagnantes: null, mieux: null };
+  var somme = function (f) { return l.reduce(function (s, p) { return s + f(p); }, 0); };
+  return {
+    n: l.length,
+    moyenne: somme(function (p) { return p[cleR]; }) / l.length,
+    monde: somme(function (p) { return p[cleM]; }) / l.length,
+    gagnantes: somme(function (p) { return p[cleR] > 0 ? 1 : 0; }),
+    mieux: somme(function (p) { return p[cleR] > p[cleM] ? 1 : 0; })
+  };
+}
+
+function rendreBilan() {
+  var bloc = document.getElementById('blocBilan');
+  if (!PISTES.length) { bloc.style.display = 'none'; return; }
+
+  var a = statsPistes('r7', 'm7'), b = statsPistes('r30', 'm30');
+  var el = document.getElementById('bilan');
+
+  if (!a.n) {
+    el.innerHTML = '<p class="piste-note" style="margin-top:0">' + esc(fr_en(
+      'Aucune piste n\'a encore 7 jours de recul. Les premiers résultats arriveront un peu plus d\'une semaine après la première publication.',
+      'No idea is 7 days old yet. The first results will arrive a little over a week after the first publication.')) + '</p>';
+    bloc.style.display = 'block';
+    return;
+  }
+
+  var part = function (s, cle) { return '<td>' + (s.n ? s[cle] + ' / ' + s.n : '—') + '</td>'; };
+  var faites = PISTES.filter(function (p) { return p.r7 !== ''; })
+    .sort(function (x, y) { return x.d7 < y.d7 ? 1 : (x.d7 > y.d7 ? -1 : 0); });
+  var visibles = PISTES_TOUT ? faites : faites.slice(0, 6);
+
+  el.innerHTML =
+    '<table class="bilan"><tr><th></th><th>' + esc(fr_en('7 jours', '7 days')) + '</th><th>' +
+      esc(fr_en('30 jours', '30 days')) + '</th></tr>' +
+    '<tr><td>' + esc(fr_en('Pistes, en moyenne', 'Ideas, on average')) + '</td>' +
+      celluleBilan(a.moyenne) + celluleBilan(b.moyenne) + '</tr>' +
+    '<tr><td>' + esc(fr_en('ETF Monde', 'World ETF')) + '</td>' +
+      celluleBilan(a.monde) + celluleBilan(b.monde) + '</tr>' +
+    '<tr><td>' + esc(fr_en('Gagnantes', 'Winners')) + '</td>' +
+      part(a, 'gagnantes') + part(b, 'gagnantes') + '</tr>' +
+    '<tr><td>' + esc(fr_en("Mieux que l'ETF Monde", 'Beat the World ETF')) + '</td>' +
+      part(a, 'mieux') + part(b, 'mieux') + '</tr></table>' +
+    visibles.map(function (p) {
+      return '<div class="piste">' +
+        '<div class="att-h"><span class="ech-i">' + esc(nomPiste(p)) + ' ' + sensPiste(p) + '</span>' +
+          '<span class="att-mult ' + classeVariation(p.r7) + '">' + esc(texteVariation(p.r7)) + '</span></div>' +
+        '<div class="ech-m">' + esc(dateCourte(p.depart) + ' → ' + dateCourte(p.d7) + ' · ' +
+          fr_en('ETF Monde ', 'World ETF ') + texteVariation(p.m7) +
+          (p.r30 !== '' ? ' · ' + fr_en('à 30 j : ', 'at 30 d: ') + texteVariation(p.r30) : '')) + '</div>' +
+      '</div>';
+    }).join('') +
+    (faites.length > 6 ? '<button class="ech-plus" id="btnBilan">' + esc(PISTES_TOUT
+      ? fr_en('Réduire', 'Show less')
+      : fr_en('Voir les ' + faites.length + ' résultats', 'See all ' + faites.length + ' results')) + '</button>' : '') +
+    (a.n < 30 ? '<p class="piste-note">' + esc(fr_en(
+      'Trop peu de pistes pour conclure : le hasard domine encore.',
+      'Too few ideas to conclude: chance still dominates.')) + '</p>' : '');
+
+  var plus = document.getElementById('btnBilan');
+  if (plus) plus.addEventListener('click', function () { PISTES_TOUT = !PISTES_TOUT; rendreBilan(); });
   bloc.style.display = 'block';
 }
 
@@ -6064,6 +6279,10 @@ var DICO = {
   'Ce qui monte': "What's trending",
   "Ce qu'on cherche": 'What people are looking up',
   'Marchés du jour': "Today's markets",
+  'Pistes à explorer': 'Ideas to explore',
+  'Écrit par une IA': 'Written by AI',
+  'Et 7 jours après ?': 'What about 7 days later?',
+  'Résultats': 'Results',
   'Cours': 'Stocks',
   'Ce qui bouge': "What's moving",
   'Ce qui avance': 'What is moving',
@@ -6357,6 +6576,7 @@ function redessinerTout() {
   rendreActus(ACTUS);
   rendreAttention(ATTENTION);
   rendreActivite(ACTIVITE);
+  rendreBilan();
   majDatesNonLues();
 
   // Le brief est réécrit : les favoris doivent retrouver leur état.
@@ -6440,6 +6660,7 @@ function init(json) {
   chargerAttention();
   chargerActivite();
   chargerCours();
+  chargerPistes();
   initETF();
   initEcoute();
   initAide();
