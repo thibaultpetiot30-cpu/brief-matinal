@@ -64,7 +64,10 @@ dans son propre déclencheur, sous try/catch.
   semaine, liste fermée `PISTES_CATALOGUE` + actions du brief +
   `ETF_SUIVIS`, chaque symbole vérifié sur Yahoo). Onglet Pistes : une
   piste publiée n'est jamais réécrite. Départ = clôture de la séance
-  suivant la publication. `chargerPistes()` pour le site.
+  suivant la publication. `chargerPistes()` pour le site. Puis
+  `suivrePistes_()` : 100 € fictifs par piste sans revendre, valeur à ce
+  jour (3 dernières colonnes de Pistes) et onglet Suivi (une ligne par
+  séance, jamais réécrite, jours manqués rattrapés). `chargerSuivi()`.
 - **site.gs** — `doGet()`, `apiCharger()`, `chargerSujets()`,
   `codeOk_()`.
 - **page.html** — toute l'interface (HTML + CSS + JS), un seul fichier.
@@ -113,7 +116,7 @@ Mac.
 `clasp push` seul suffit pour tout module serveur (.gs) : les
 déclencheurs exécutent toujours le code Head. Il ne suffit **pas** dès
 que `page.html` ou une fonction appelée depuis le site (`site.gs`,
-`chargerActus`, `chargerLogos`, `chargerLecture`, `chargerLectures`, `chargerETF`, `chargerPistes`, `contexteEntite`,
+`chargerActus`, `chargerLogos`, `chargerLecture`, `chargerLectures`, `chargerETF`, `chargerPistes`, `chargerSuivi`, `contexteEntite`,
 etc.) change : le site tourne sur la version déployée, pas sur le
 Head. Dans ce cas, après `clasp push` : crayon → Version : nouvelle,
 sinon les visiteurs continuent de voir l'ancienne page.

@@ -10,6 +10,8 @@
  * Déclencheur dédié pistesDuJour (15h-16h), après resoudreTickers :
  *  1. evaluerPistes_ : complète les résultats arrivés à échéance (0 Gemini)
  *  2. proposerPistes_ : du lundi au vendredi, 1 appel Gemini
+ *  3. suivrePistes_ : valeur de chaque piste à ce jour, sans limite de
+ *     durée, et courbe du total (bloc « Depuis leur proposition », 0 Gemini)
  *
  * Règles qui gardent le bilan honnête :
  *  - Gemini choisit dans une liste fermée, chaque symbole ayant été
@@ -95,9 +97,12 @@ var PISTES_PLACES = {
 var PISTES_COLONNES = [
   'date', 'nom', 'symbole', 'type', 'sens', 'decouverte', 'textes', 'modele',
   'date depart', 'date J+7', 'resultat J+7 %', 'monde J+7 %',
-  'date J+30', 'resultat J+30 %', 'monde J+30 %'
+  'date J+30', 'resultat J+30 %', 'monde J+30 %',
+  'date suivi', 'resultat a ce jour %', 'monde a ce jour %'
 ];
 var PISTES_COL_RESULTATS = 9;   // première colonne de résultat (date depart)
+var PISTES_COL_SUIVI = 16;      // première colonne du suivi (date suivi)
+var PISTES_MISE = 100;          // euros fictifs placés sur chaque piste
 
 // ============ DÉCLENCHEUR (15h-16h) ============
 function pistesDuJour() {
@@ -107,6 +112,8 @@ function pistesDuJour() {
   catch (e) { Logger.log('ERREUR evaluerPistes_ : ' + e); }
   try { proposerPistes_(aujourdhui); }
   catch (e) { Logger.log('ERREUR proposerPistes_ : ' + e); }
+  try { suivrePistes_(aujourdhui); }
+  catch (e) { Logger.log('ERREUR suivrePistes_ : ' + e); }
 }
 
 // ============ 1. PROPOSER ============
@@ -144,13 +151,14 @@ function proposerPistes_(dateJour) {
 
   var lignes = retenues.map(function (p) {
     return [dateJour, p.nom, p.symbole, p.type, p.sens, p.decouverte ? 'oui' : '',
-            JSON.stringify(p.textes), PISTES_MODELE, '', '', '', '', '', '', ''];
+            JSON.stringify(p.textes), PISTES_MODELE, '', '', '', '', '', '', '', '', '', ''];
   });
   var f = feuillePistes_();
   var debut = f.getLastRow() + 1;
   // Texte : sinon Sheets convertit les dates et « 0700.HK » à sa façon.
   f.getRange(debut, 1, lignes.length, 10).setNumberFormat('@');
   f.getRange(debut, 13, lignes.length, 1).setNumberFormat('@');
+  f.getRange(debut, PISTES_COL_SUIVI, lignes.length, 1).setNumberFormat('@');
   f.getRange(debut, 1, lignes.length, PISTES_COLONNES.length).setValues(lignes);
 
   Logger.log('Pistes : ' + retenues.length + ' publiée(s) sur ' + univers.length +
@@ -404,6 +412,122 @@ function evaluerPistes_(dateJour) {
   Logger.log('Pistes : ' + remplis + ' résultat(s) relevé(s), ' + ouvertes.length + ' piste(s) suivie(s).');
 }
 
+// ============ 3. SUIVRE DANS LA DURÉE ============
+/**
+ * Et si on avait mis PISTES_MISE euros sur chaque piste, sans jamais
+ * revendre ? Met à jour la valeur de chacune, puis ajoute à l'onglet
+ * « Suivi » une ligne par séance manquante. Une ligne écrite n'est jamais
+ * réécrite ; si le déclencheur saute un jour, le suivant rattrape.
+ */
+function suivrePistes_(dateJour) {
+  var pistes = toutesPistes_();
+  var suivies = pistes.filter(function (p) { return p.depart && p.depart < dateJour; });
+  if (!suivies.length) { Logger.log('Suivi : aucune piste démarrée.'); return; }
+
+  var debut = suivies.reduce(function (m, p) { return p.depart < m ? p.depart : m; }, dateJour);
+  var portee = porteeYahoo_(joursEntre_(debut, dateJour));
+  var symboles = [PISTES_REPERE];
+  suivies.forEach(function (p) {
+    if (symboles.indexOf(p.symbole) === -1) symboles.push(p.symbole);
+  });
+  var series = seriesYahoo_(symboles, dateJour, portee);
+  var repere = series[PISTES_REPERE];
+  if (!repere) { Logger.log('Suivi : cours du repère indisponible, reporté.'); return; }
+
+  var courbe = toutSuivi_();
+  var derniere = courbe.length ? courbe[courbe.length - 1].d : '';
+  var seances = repere.points.map(function (x) { return x.d; })
+    .filter(function (d) { return d >= debut && d > derniere; });
+  if (!seances.length) { Logger.log('Suivi : pas de nouvelle séance.'); return; }
+
+  var devises = {};
+  Object.keys(series).forEach(function (s) {
+    var d = deviseBase_(series[s].devise);
+    if (d !== 'EUR') devises['EUR' + d + '=X'] = true;
+  });
+  var changes = seriesYahoo_(Object.keys(devises), dateJour, portee);
+
+  /* Résultat d'une piste à une date. Cours introuvable (panne, retrait de
+     la cote) : on garde son dernier résultat connu, on ne la retire pas. */
+  var resultat = function (p, date) {
+    var serie = series[p.symbole];
+    if (serie) {
+      var devise = deviseBase_(serie.devise);
+      var change = devise === 'EUR' ? null : changes['EUR' + devise + '=X'];
+      if (devise === 'EUR' || change) {
+        var v = variationEuros_(serie, change, p.depart, date);
+        if (v !== null) return { v: p.sens === 'baisse' ? -v : v, frais: true };
+      }
+    }
+    return p.ra === '' ? null : { v: p.ra, frais: false };
+  };
+
+  var lignes = [];
+  seances.forEach(function (date) {
+    var n = 0, gain = 0, gainMonde = 0;
+    suivies.forEach(function (p) {
+      if (p.depart > date) return;
+      var r = resultat(p, date);
+      var m = variationEuros_(repere, null, p.depart, date);
+      if (!r || m === null) return;
+      n++;
+      gain += PISTES_MISE * r.v / 100;
+      gainMonde += PISTES_MISE * m / 100;
+    });
+    if (n) lignes.push([date, n, arrondi2_(gain), arrondi2_(gainMonde)]);
+  });
+
+  var fin = seances[seances.length - 1];
+  var figees = 0;
+  suivies.forEach(function (p) {
+    if (p.depart > fin) return;
+    var r = resultat(p, fin);
+    var m = variationEuros_(repere, null, p.depart, fin);
+    if (!r || m === null) { figees++; return; }
+    if (r.frais) p.da = fin; else figees++;
+    p.ra = arrondi2_(r.v);
+    p.ma = arrondi2_(m);
+  });
+
+  var f = feuillePistes_();
+  // Onglet créé avant l'ajout du suivi : ses en-têtes manquent.
+  f.getRange(1, PISTES_COL_SUIVI, 1, 3).setValues([PISTES_COLONNES.slice(PISTES_COL_SUIVI - 1)]);
+  f.getRange(2, PISTES_COL_SUIVI, pistes.length, 1).setNumberFormat('@');
+  f.getRange(2, PISTES_COL_SUIVI, pistes.length, 3)
+    .setValues(pistes.map(function (p) { return [p.da, p.ra, p.ma]; }));
+
+  if (lignes.length) {
+    var g = feuilleSuivi_();
+    var l0 = g.getLastRow() + 1;
+    g.getRange(l0, 1, lignes.length, 1).setNumberFormat('@');
+    g.getRange(l0, 1, lignes.length, 4).setValues(lignes);
+  }
+  Logger.log('Suivi : ' + suivies.length + ' piste(s), ' + lignes.length + ' séance(s) ajoutée(s)' +
+             (figees ? ', ' + figees + ' sans cours du jour' : '') + '.');
+}
+
+/** Historique à demander à Yahoo pour couvrir ce nombre de jours, avec marge. */
+function porteeYahoo_(jours) {
+  if (jours < 150) return '6mo';
+  if (jours < 330) return '1y';
+  if (jours < 700) return '2y';
+  if (jours < 1800) return '5y';
+  return '10y';
+}
+
+function feuilleSuivi_() {
+  return feuilleBourse_('Suivi', ['date', 'pistes suivies', 'gain pistes EUR', 'gain monde EUR']);
+}
+
+function toutSuivi_() {
+  var f = feuilleSuivi_();
+  var n = f.getLastRow();
+  if (n < 2) return [];
+  return f.getRange(2, 1, n - 1, 4).getValues().map(function (l) {
+    return { d: normaliserDate_(l[0]), n: Number(l[1]), g: Number(l[2]), m: Number(l[3]) };
+  });
+}
+
 /** Première séance à cette date ou après ; null si elle n'a pas encore eu lieu. */
 function premiereSeance_(serie, date) {
   for (var i = 0; i < serie.points.length; i++) {
@@ -449,18 +573,19 @@ function joursEntre_(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) /
 
 // ============ COURS YAHOO ============
 /**
- * Clôtures quotidiennes sur 6 mois, dividendes réintégrés (adjclose).
+ * Clôtures quotidiennes, dividendes réintégrés (adjclose), sur 6 mois
+ * sauf autre durée demandée (« 1y », « 2y »…).
  * La journée en cours est écartée : son cours n'est pas une clôture.
  * Rend { symbole: { nom, devise, points: [{ d, p }] } }, sans les échecs.
  */
-function seriesYahoo_(symboles, dateJour) {
+function seriesYahoo_(symboles, dateJour, portee) {
   var out = {};
   for (var i = 0; i < symboles.length; i += 20) {
     var lot = symboles.slice(i, i + 20);
     var reponses = UrlFetchApp.fetchAll(lot.map(function (s) {
       return {
         url: 'https://query1.finance.yahoo.com/v8/finance/chart/' +
-             encodeURIComponent(s) + '?range=6mo&interval=1d',
+             encodeURIComponent(s) + '?range=' + (portee || '6mo') + '&interval=1d',
         muteHttpExceptions: true,
         headers: { 'User-Agent': 'Mozilla/5.0' }
       };
@@ -514,7 +639,8 @@ function toutesPistes_() {
       ligne: i + 2, date: normaliserDate_(l[0]), nom: String(l[1]), symbole: String(l[2]),
       type: String(l[3]), sens: String(l[4]), decouverte: l[5] === 'oui', textes: textes,
       depart: normaliserDate_(l[8]), d7: normaliserDate_(l[9]), r7: nombre(l[10]), m7: nombre(l[11]),
-      d30: normaliserDate_(l[12]), r30: nombre(l[13]), m30: nombre(l[14])
+      d30: normaliserDate_(l[12]), r30: nombre(l[13]), m30: nombre(l[14]),
+      da: normaliserDate_(l[15]), ra: nombre(l[16]), ma: nombre(l[17])
     };
   });
 }
@@ -532,6 +658,17 @@ function chargerPistes(code) {
     }));
   } catch (e) {
     Logger.log('chargerPistes : ' + e);
+    return JSON.stringify([]);
+  }
+}
+
+/** Courbe du suivi, une entrée par séance : date, nombre, gains en euros. */
+function chargerSuivi(code) {
+  try {
+    if (!codeOk_(code)) return JSON.stringify([]);
+    return JSON.stringify(toutSuivi_());
+  } catch (e) {
+    Logger.log('chargerSuivi : ' + e);
     return JSON.stringify([]);
   }
 }

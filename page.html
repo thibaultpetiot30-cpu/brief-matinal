@@ -509,6 +509,24 @@
   .bilan th:first-child, .bilan td:first-child { text-align: left; color: var(--gris); }
   .bilan td.hausse { color: var(--hausse); }
   .bilan td.baisse { color: var(--rouge); }
+  /* Suivi dans la durée : pistes en trait plein, ETF Monde en pointillé. */
+  .suivi-t { font-size: 14px; line-height: 1.5; margin: 0 0 12px; }
+  .suivi-t b.hausse { color: var(--hausse); }
+  .suivi-t b.baisse { color: var(--rouge); }
+  .suivi-lec { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12px; color: var(--gris); margin-bottom: 6px; }
+  .suivi-lec i { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--encre); vertical-align: middle; margin-right: 5px; }
+  .suivi-lec i.monde { border-top: 2px dashed var(--gris); }
+  .suivi-lec b { color: var(--encre); font-weight: 600; }
+  .suivi-g { position: relative; height: 140px; touch-action: pan-y; cursor: crosshair; }
+  .suivi-g svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .suivi-g polyline { fill: none; stroke: var(--encre); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .suivi-g polyline.monde { stroke: var(--gris); stroke-dasharray: 5 4; }
+  .suivi-g line { stroke: var(--filet); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .suivi-cur { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--gris); display: none; pointer-events: none; }
+  .suivi-x { display: flex; justify-content: space-between; font-size: 11px; color: var(--gris); margin: 6px 0 14px; }
+  .suivi-tri { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 2px; }
+  .suivi-tri button { font: inherit; font-size: 12px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--filet); background: none; color: var(--gris); cursor: pointer; }
+  .suivi-tri button.on { border-color: var(--encre); color: var(--encre); font-weight: 600; }
 
   /* Croiser les sources : nuage de points et tableau, mêmes variables. */
   .cr-outils { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
@@ -2403,6 +2421,9 @@
   #panG { columns: 3 300px; column-gap: 18px; padding-top: 6px; }
   #panF.invest #panG { columns: 2 300px; }
   #panG > * { break-inside: avoid; }
+  #panF.invest #blocSuivi { column-span: all; }
+  #panF.invest .suivi-g { height: 220px; }
+  @media (min-width: 760px) { #panF.invest .suivi-l { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; } }
   #panG > .bloc { opacity: 1; transform: none; background: var(--fond); box-shadow: none; }
   #panG > #btnCroiser { margin-top: 0; }
   @media (max-width: 1180px) { .btn-inv span, .btn-blocs span { display: none; } }
@@ -2914,6 +2935,16 @@
         c'est avoir choisi pour rien. Sur quelques dizaines de pistes, le
         hasard pèse plus que le choix. Aucune piste n'est retirée du bilan.
       </div>
+      <div class="aide-i" id="aide-suivi">
+        <b>Depuis leur proposition</b> — le jeu est simple : 100 € fictifs
+        sur chaque piste, à la clôture de la séance suivant sa publication,
+        sans jamais revendre. La courbe montre le gain ou la perte cumulés,
+        en euros, à côté des mêmes 100 € placés aux mêmes dates dans l'ETF
+        Monde CW8. Dividendes compris, hors frais et impôts. Pour une
+        baisse attendue, on gagne quand le cours recule ; en vrai, cela
+        demande des produits spéciaux, plus risqués. Mis à jour vers 15h,
+        sur la clôture de la veille.
+      </div>
       <div class="aide-i" id="aide-activite">
         <b>Ce qui bouge</b> — pour les entités du brief classées en
         Intelligence artificielle, Tech &amp; produits ou Robotique, l'écart entre
@@ -3092,6 +3123,11 @@
         <div class="bloc" id="blocBilan" style="display:none">
           <div class="bloc-h"><h2 data-aide="bilan">Et 7 jours après ?</h2><span class="hint">Résultats</span></div>
           <div class="bloc-c" id="bilan"></div>
+        </div>
+
+        <div class="bloc" id="blocSuivi" style="display:none">
+          <div class="bloc-h"><h2 data-aide="suivi">Depuis leur proposition</h2><span class="hint">100 € par piste</span></div>
+          <div class="bloc-c" id="suivi"></div>
         </div>
 
         <div class="bloc" id="blocAttention" style="display:none">
@@ -3914,7 +3950,7 @@ function ouvrirPanneau(mode) {
   fermerPanneau();
   var rail = document.querySelector('.cols > div:last-child');
   var blocs = mode === 'invest'
-    ? [document.getElementById('blocPistes'), document.getElementById('blocBilan')]
+    ? ['blocPistes', 'blocBilan', 'blocSuivi'].map(function (id) { return document.getElementById(id); })
     // Le sommaire reste en place : il suit la lecture du brief.
     : [].filter.call(rail.children, function (b) { return b.id !== 'blocSom'; });
 
@@ -3984,9 +4020,17 @@ function chargerPistes() {
       try { PISTES = JSON.parse(txt || '[]') || []; } catch (e) { PISTES = []; }
       rendrePistes();
       rendreBilan();
+      rendreSuivi();
     })
     .withFailureHandler(function () {})
     .chargerPistes(CODE);
+  google.script.run
+    .withSuccessHandler(function (txt) {
+      try { SUIVI = JSON.parse(txt || '[]') || []; } catch (e) { SUIVI = []; }
+      rendreSuivi();
+    })
+    .withFailureHandler(function () {})
+    .chargerSuivi(CODE);
 }
 
 function nomPiste(p) {
@@ -4138,6 +4182,156 @@ function rendreBilan() {
   var plus = document.getElementById('btnBilan');
   if (plus) plus.addEventListener('click', function () { PISTES_TOUT = !PISTES_TOUT; rendreBilan(); });
   bloc.style.display = 'block';
+}
+
+/* ─── Suivi dans la durée : 100 € par piste, sans revendre ────────── */
+
+var SUIVI = [];                // une entrée par séance { d, n, g, m }
+var SUIVI_MISE = 100;          // comme PISTES_MISE dans pistes.gs
+var SUIVI_TOUT = false;
+var SUIVI_TRI = 'recentes';
+
+function texteEuros(v) {
+  var x = Math.round(v * 100) / 100;
+  return (x > 0 ? '+' : '') + nombreLocal(x, Math.abs(x) < 100 ? 2 : 0) + ' €';
+}
+
+function dateLongue(iso) {
+  return dateCourte(iso) + ' ' + String(iso).slice(0, 4);
+}
+
+function rendreSuivi() {
+  var bloc = document.getElementById('blocSuivi');
+  if (!PISTES.length) { bloc.style.display = 'none'; return; }
+  var el = document.getElementById('suivi');
+  var l = PISTES.filter(function (p) { return typeof p.ra === 'number' && typeof p.ma === 'number'; });
+
+  if (!l.length) {
+    el.innerHTML = '<p class="piste-note" style="margin-top:0">' + esc(fr_en(
+      'Le suivi démarre au prochain relevé, vers 15h, dès qu\'une piste a une première clôture. Il se complète ensuite à chaque séance.',
+      'Tracking starts at the next update, around 3pm, once an idea has its first close. It then grows with every session.')) + '</p>';
+    bloc.style.display = 'block';
+    return;
+  }
+
+  var somme = function (liste, cle) { return liste.reduce(function (s, p) { return s + p[cle]; }, 0); };
+  var gain = somme(l, 'ra') * SUIVI_MISE / 100, monde = somme(l, 'ma') * SUIVI_MISE / 100;
+  // Même chiffre que la courbe : elle additionne avant d'arrondir.
+  var fin = SUIVI[SUIVI.length - 1];
+  if (fin && fin.n === l.length) { gain = fin.g; monde = fin.m; }
+  var fort = function (v) { return '<b class="' + classeVariation(v) + '">' + esc(texteEuros(v)) + '</b>'; };
+
+  var familles = ['action', 'etf', 'obligation', 'matiere', 'crypto'].map(function (type) {
+    return { nom: typePiste(type), l: l.filter(function (p) { return p.type === type; }) };
+  }).concat([{ nom: fr_en('Dont découvertes', 'Of which discoveries'),
+               l: l.filter(function (p) { return p.decouverte; }) }])
+    .filter(function (x) { return x.l.length; });
+
+  var triees = l.slice().sort(function (a, b) {
+    if (SUIVI_TRI === 'meilleures') return b.ra - a.ra;
+    if (SUIVI_TRI === 'pires') return a.ra - b.ra;
+    return a.date < b.date ? 1 : (a.date > b.date ? -1 : 0);
+  });
+  var visibles = SUIVI_TOUT ? triees : triees.slice(0, 6);
+  var investi = nombreLocal(l.length * SUIVI_MISE, 0) + ' €';
+
+  el.innerHTML =
+    '<p class="suivi-t">' + fr_en(
+      'Avec ' + SUIVI_MISE + ' € sur chacune des ' + l.length + ' pistes (' + investi + ' au total), tu en serais à ' +
+        fort(gain) + '. La même somme dans l\'ETF Monde, aux mêmes dates : ' + fort(monde) + '.',
+      'With €' + SUIVI_MISE + ' on each of the ' + l.length + ' ideas (' + investi + ' in total), you would be at ' +
+        fort(gain) + '. The same money in the World ETF, on the same dates: ' + fort(monde) + '.') + '</p>' +
+    courbeSuivi() +
+    '<table class="bilan"><tr><th>' + esc(fr_en('En moyenne', 'On average')) + '</th><th>' +
+      esc(fr_en('Pistes', 'Ideas')) + '</th><th>' + esc(fr_en('ETF Monde', 'World ETF')) + '</th></tr>' +
+    familles.map(function (x) {
+      return '<tr><td>' + esc(x.nom) + ' (' + x.l.length + ')</td>' +
+        celluleBilan(somme(x.l, 'ra') / x.l.length) + celluleBilan(somme(x.l, 'ma') / x.l.length) + '</tr>';
+    }).join('') + '</table>' +
+    '<div class="suivi-tri">' + [
+      ['recentes', fr_en('Récentes', 'Recent')],
+      ['meilleures', fr_en('Meilleures', 'Best')],
+      ['pires', fr_en('Pires', 'Worst')]
+    ].map(function (x) {
+      return '<button data-tri="' + x[0] + '" aria-pressed="' + (SUIVI_TRI === x[0]) + '"' +
+        (SUIVI_TRI === x[0] ? ' class="on"' : '') + '>' + esc(x[1]) + '</button>';
+    }).join('') + '</div>' +
+    '<div class="suivi-l">' + visibles.map(function (p) {
+      var etapes = [];
+      if (p.r7 !== '') etapes.push(fr_en('7 j : ', '7 d: ') + texteVariation(p.r7));
+      if (p.r30 !== '') etapes.push(fr_en('30 j : ', '30 d: ') + texteVariation(p.r30));
+      etapes.push(fr_en('ETF Monde : ', 'World ETF: ') + texteVariation(p.ma));
+      return '<div class="piste">' +
+        '<div class="att-h"><span class="ech-i">' + esc(nomPiste(p)) + ' ' + sensPiste(p) + '</span>' +
+          '<span class="att-mult ' + classeVariation(p.ra) + '">' + esc(texteEuros(p.ra * SUIVI_MISE / 100)) + '</span></div>' +
+        '<div class="ech-m">' + esc(fr_en('Depuis le ', 'Since ') + dateLongue(p.depart) + ' · ' + texteVariation(p.ra)) + '</div>' +
+        '<div class="ech-m">' + esc(etapes.join(' · ')) + '</div></div>';
+    }).join('') + '</div>' +
+    (l.length > 6 ? '<button class="ech-plus" id="btnSuivi">' + esc(SUIVI_TOUT
+      ? fr_en('Réduire', 'Show less')
+      : fr_en('Voir les ' + l.length + ' pistes', 'See all ' + l.length + ' ideas')) + '</button>' : '') +
+    '<p class="piste-note">' + esc((l.length < 30 ? fr_en(
+      'Trop peu de pistes pour conclure : le hasard domine encore. ',
+      'Too few ideas to conclude: chance still dominates. ') : '') + fr_en(
+      'Simulation hors frais et impôts. Les résultats passés ne disent rien des prochains.',
+      'Simulation before fees and taxes. Past results say nothing about future ones.')) + '</p>';
+
+  el.querySelectorAll('[data-tri]').forEach(function (b) {
+    b.addEventListener('click', function () { SUIVI_TRI = b.dataset.tri; rendreSuivi(); });
+  });
+  var plus = document.getElementById('btnSuivi');
+  if (plus) plus.addEventListener('click', function () { SUIVI_TOUT = !SUIVI_TOUT; rendreSuivi(); });
+  brancherCourbeSuivi(el);
+  bloc.style.display = 'block';
+}
+
+/** Gain cumulé en euros, séance par séance ; vide avant deux séances. */
+function courbeSuivi() {
+  if (SUIVI.length < 2) return '';
+  var vals = [0];
+  SUIVI.forEach(function (x) { vals.push(x.g, x.m); });
+  var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals), e = (max - min) || 1;
+  var y = function (v) { return (98 - (v - min) / e * 96).toFixed(2); };
+  var trace = function (cle) {
+    return SUIVI.map(function (x, i) {
+      return (i / (SUIVI.length - 1) * 100).toFixed(2) + ',' + y(x[cle]);
+    }).join(' ');
+  };
+  return '<div class="suivi-lec"></div>' +
+    '<div class="suivi-g"><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="' +
+      esc(fr_en('Gain cumulé des pistes et de l\'ETF Monde', 'Cumulative gain of the ideas and the World ETF')) + '">' +
+      '<line x1="0" x2="100" y1="' + y(0) + '" y2="' + y(0) + '"></line>' +
+      '<polyline class="monde" points="' + trace('m') + '"></polyline>' +
+      '<polyline points="' + trace('g') + '"></polyline></svg><div class="suivi-cur"></div></div>' +
+    '<div class="suivi-x"><span>' + esc(dateLongue(SUIVI[0].d)) + '</span><span>' +
+      esc(fr_en('trait gris : 0 €', 'grey line: €0')) + '</span><span>' +
+      esc(dateLongue(SUIVI[SUIVI.length - 1].d)) + '</span></div>';
+}
+
+/** La légende donne les valeurs du dernier jour, ou du jour survolé. */
+function brancherCourbeSuivi(el) {
+  var g = el.querySelector('.suivi-g');
+  if (!g) return;
+  var lec = el.querySelector('.suivi-lec'), cur = el.querySelector('.suivi-cur');
+  var lire = function (i) {
+    var x = SUIVI[i];
+    lec.innerHTML = '<span>' + esc(dateLongue(x.d)) + ' · ' + x.n + ' ' +
+        esc(x.n > 1 ? fr_en('pistes', 'ideas') : fr_en('piste', 'idea')) + '</span>' +
+      '<span><i></i>' + esc(fr_en('Pistes', 'Ideas')) + ' <b>' + esc(texteEuros(x.g)) + '</b></span>' +
+      '<span><i class="monde"></i>' + esc(fr_en('ETF Monde', 'World ETF')) + ' <b>' + esc(texteEuros(x.m)) + '</b></span>';
+  };
+  var suivre = function (ev) {
+    var r = g.getBoundingClientRect();
+    var i = Math.round((ev.clientX - r.left) / r.width * (SUIVI.length - 1));
+    i = Math.max(0, Math.min(SUIVI.length - 1, i));
+    cur.style.left = (i / (SUIVI.length - 1) * 100) + '%';
+    cur.style.display = 'block';
+    lire(i);
+  };
+  g.addEventListener('pointermove', suivre);
+  g.addEventListener('pointerdown', suivre);
+  g.addEventListener('pointerleave', function () { cur.style.display = 'none'; lire(SUIVI.length - 1); });
+  lire(SUIVI.length - 1);
 }
 
 /** Partie « cours » de la fiche de contexte ; vide si l'entité n'est pas cotée. */
@@ -6412,6 +6606,8 @@ var DICO = {
   'Écrit par une IA': 'Written by AI',
   'Et 7 jours après ?': 'What about 7 days later?',
   'Résultats': 'Results',
+  'Depuis leur proposition': 'Since they were suggested',
+  '100 € par piste': '€100 per idea',
   'Cours': 'Stocks',
   'Ce qui bouge': "What's moving",
   'Ce qui avance': 'What is moving',
@@ -6707,6 +6903,7 @@ function redessinerTout() {
   rendreAttention(ATTENTION);
   rendreActivite(ACTIVITE);
   rendreBilan();
+  rendreSuivi();
   majDatesNonLues();
 
   // Le brief est réécrit : les favoris doivent retrouver leur état.
