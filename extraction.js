@@ -419,6 +419,7 @@ function synthetiserBrief(param) {
         body: brut
       });
     }
+    programmerSubstack_(briefEn, mails, dateJour);   // substack.gs, sans effet sur le brief
     Logger.log('Brief envoyé' + (briefEn ? ' en anglais' : '') + (partiel ? ' (partiel).' : '.'));
 
     fichier.setTrashed(true);

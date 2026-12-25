@@ -68,6 +68,10 @@ dans son propre déclencheur, sous try/catch.
   `suivrePistes_()` : 100 € fictifs par piste sans revendre, valeur à ce
   jour (3 dernières colonnes de Pistes) et onglet Suivi (une ligne par
   séance, jamais réécrite, jours manqués rattrapés). `chargerSuivi()`.
+- **substack.gs** — brief anglais du matin sans sources ni liens, dans un
+  second mail à coller dans Substack. `synthetiserBrief()` appelle
+  `programmerSubstack_()` après l'envoi, qui crée un déclencheur à usage
+  unique (`envoyerSubstack`, 0 Gemini). `SUBSTACK_ACTIF` pour couper.
 - **site.gs** — `doGet()`, `apiCharger()`, `chargerSujets()`,
   `codeOk_()`.
 - **page.html** — toute l'interface (HTML + CSS + JS), un seul fichier.
