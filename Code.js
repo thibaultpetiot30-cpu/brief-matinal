@@ -27,6 +27,7 @@ const C_BORD   = '#e5e7eb';
 const CATEGORIES = [
   'Intelligence artificielle',
   'Tech & produits',
+  'Robotique',
   'Startups & financement',
   'Économie & marchés',
   'Entreprises & stratégie',

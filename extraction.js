@@ -323,6 +323,10 @@ function synthetiserBrief(param) {
       'CATEGORIE : pour chaque thème, choisis obligatoirement une valeur dans cette liste, ' +
       'sans jamais l\'inventer ni la reformuler : ' + CATEGORIES.join(' | ') + '. ' +
       'N\'utilise "Autre" que si aucune ne convient vraiment.\n' +
+      'ROBOTIQUE : range dans "Robotique" ce qui porte d\'abord sur des robots (humanoïdes, ' +
+      'industriels, logistiques, chirurgicaux, drones, véhicules autonomes), même quand il y est ' +
+      'question d\'IA ou de financement. Regroupe ces points dans un thème à part dès qu\'il y en a ' +
+      'au moins 2 ; ne crée pas ce thème s\'il n\'y a rien de tel dans les newsletters.\n' +
       'ENTITES : pour chaque point, liste les noms propres centraux (entreprises, produits, ' +
       'personnes, institutions), 1 à 5 maximum, sous leur forme la plus courante et constante ' +
       'd\'un jour à l\'autre. Pas de nom commun, pas de concept.\n' +

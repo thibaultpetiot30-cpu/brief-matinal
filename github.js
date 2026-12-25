@@ -11,7 +11,7 @@
  * appel Gemini.
  */
 
-var GH_CATEGORIES_ELIGIBLES = ['Intelligence artificielle', 'Tech & produits'];
+var GH_CATEGORIES_ELIGIBLES = ['Intelligence artificielle', 'Tech & produits', 'Robotique'];
 var GH_NB_NOUVELLES_MAX = 5;   // résolutions entité → dépôt neuves par jour
 var GH_NB_GARDER = 5;
 var GH_JOURS_COMMITS = 30;
